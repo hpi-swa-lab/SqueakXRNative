@@ -210,6 +210,16 @@ SRAudioObject class >> teardown [
 ]
 
 {
+	#category : #'xr menu',
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 17:24'
+}
+SRAudioObject class >> xrMenuSetup: aMenu [
+
+	<xrMenu: #(world debug) label: 'Setup Audio' priority: 445>
+	self setup
+]
+
+{
 	#category : #'error checking',
 	#'squeak_changestamp' : 'leo 11/5/2026 15:23'
 }
