@@ -41,6 +41,24 @@ SRCollisionRing >> anyRadialDirection [
 ]
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRCollisionRing >> boundingCenter [
+
+	^ self point
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRCollisionRing >> boundingRadius [
+
+	^ self outerR
+]
+
+{
 	#category : #collisions,
 	#'squeak_changestamp' : 'phkeese-MCPServer 11/25/2026 16:30'
 }

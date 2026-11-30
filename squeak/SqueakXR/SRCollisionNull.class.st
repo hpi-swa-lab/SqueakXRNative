@@ -5,6 +5,15 @@ Class {
 }
 
 {
+	#category : #'ray casting',
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRCollisionNull >> closestPointToMissedRay: aRay [
+
+	^ nil
+]
+
+{
 	#category : #collisions,
 	#'squeak_changestamp' : 'phkeese-MCPServer 11/25/2026 16:30'
 }

@@ -8,6 +8,24 @@ Class {
 	#category : #'SqueakXR-Collisions'
 }
 
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRCollisionSphere >> boundingCenter [
+
+	^ self center
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRCollisionSphere >> boundingRadius [
+
+	^ self radius
+]
+
 { #category : #accessing }
 SRCollisionSphere >> center [
 

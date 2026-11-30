@@ -45,6 +45,15 @@ SRRayProximity >> distance: aNumber [
 ]
 
 {
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRRayProximity >> isHit [
+
+	^ distance = 0
+]
+
+{
 	#category : #accessing,
 	#'squeak_changestamp' : 'phkeese-MCPServer 11/25/2026 16:45'
 }

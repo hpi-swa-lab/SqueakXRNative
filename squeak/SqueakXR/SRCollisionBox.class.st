@@ -15,6 +15,24 @@ Class {
 
 {
 	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRCollisionBox >> boundingCenter [
+
+	^ self center
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRCollisionBox >> boundingRadius [
+
+	^ self halfExtents length
+]
+
+{
+	#category : #accessing,
 	#'squeak_changestamp' : 'MCPServer 4/30/2026 11:48'
 }
 SRCollisionBox >> center [

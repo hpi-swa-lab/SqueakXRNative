@@ -14,6 +14,24 @@ SRCollisionGeometry class >> toolIcon [
 ]
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRCollisionGeometry >> boundingCenter [
+
+	^ Vector3 zero
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRCollisionGeometry >> boundingRadius [
+
+	^ Float infinity
+]
+
+{
 	#category : #'collisions - private',
 	#'squeak_changestamp' : 'phkeese-MCPServer 11/25/2026 16:29'
 }

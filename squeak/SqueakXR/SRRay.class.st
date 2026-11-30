@@ -159,16 +159,24 @@ SRRay >> proximitiesToObjects: aCollectionOfSRObjects [
 
 {
 	#category : #proximity,
-	#'squeak_changestamp' : 'phkeese-MCPServer 11/25/2026 16:45'
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
 }
 SRRay >> proximityTo: anSRObject [
 
-	^ anSRObject safeCollisionGeometry ifNotNil: [:geometry |
-		(geometry closestPointToRay: self) ifNotNil: [:point |
-			SRRayProximity
-				object: anSRObject
-				point: point
-				distance: (self distanceTo: point)]]
+	^ anSRObject safeCollisionGeometry ifNotNil: [:geometry | self proximityTo: anSRObject in: geometry]
+]
+
+{
+	#category : #proximity,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRRay >> proximityTo: anSRObject in: aGeometry [
+
+	^ (aGeometry rayIntersection: self)
+		ifNil: [
+			(aGeometry closestPointToMissedRay: self) ifNotNil: [:point |
+				SRRayProximity object: anSRObject point: point distance: (self distanceTo: point)]]
+		ifNotNil: [:hit | SRRayProximity object: anSRObject point: hit point distance: 0]
 ]
 
 {

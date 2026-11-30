@@ -46,6 +46,25 @@ SRCollisionPlane class >> point: point normal: normal up: up width: width height
 ]
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRCollisionPlane >> boundingCenter [
+
+	^ self point
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRCollisionPlane >> boundingRadius [
+
+	self isBounded ifFalse: [^ Float infinity].
+	^ (self width squared + self height squared) sqrt / 2
+]
+
+{
 	#category : #'collisions - private',
 	#'squeak_changestamp' : 'phkeese-MCPServer 11/26/2026 15:36'
 }
