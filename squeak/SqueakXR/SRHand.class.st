@@ -439,7 +439,7 @@ SRHand >> highlightSelectedObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'phkeese-MCPServer 11/27/2026 16:13'
+	#'squeak_changestamp' : 'phkeese 11/30/2026 10:54'
 }
 SRHand >> initialize [
 
@@ -454,7 +454,6 @@ SRHand >> initialize [
 	actions := OrderedCollection new.
 	
 	self cursor: SRPointRayCursor new.
-	self addChild: SRIntenSelect new.
 	
 	self addActions: {
 		SRSetFocusAction new.
