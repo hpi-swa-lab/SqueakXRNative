@@ -191,6 +191,17 @@ SRMorphPanel >> addResizers [
 ]
 
 {
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRMorphPanel >> aimedStickClaim [
+
+	^ self hasKeyboardFocus
+		ifTrue: [SRStickClaim active]
+		ifFalse: [SRStickClaim none]
+]
+
+{
 	#category : #events,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/18/2026 19:12'
 }
@@ -346,14 +357,6 @@ SRMorphPanel >> handleRaycast: intersectionResult [
 SRMorphPanel >> hasKeyboardFocus [
 
 	^ self world notNil and: [self world keyboardFocus == self]
-]
-
-{
-	#category : #testing,
-	#'squeak_changestamp' : 'jl-MCPServer 11/25/2026 19:06'
-}
-SRMorphPanel >> holdsStick [
-	^ self hasKeyboardFocus
 ]
 
 {

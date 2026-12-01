@@ -247,6 +247,26 @@ SRHand >> addFirstAction: anSRHandAction [
 ]
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRHand >> aimedObjects [
+
+	^ self cursorTarget
+		ifNil: [#()]
+		ifNotNil: [:target | target ancestorChain]
+]
+
+{
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRHand >> any: objects claim: claimSelector satisfies: claimTest [
+
+	^ objects anySatisfy: [:object | claimTest value: (object perform: claimSelector)]
+]
+
+{
 	#category : #actions,
 	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 14:53'
 }
@@ -395,6 +415,17 @@ SRHand >> grabbedObject [
 
 {
 	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRHand >> grabbedObjects [
+
+	^ self grabbedObject
+		ifNil: [#()]
+		ifNotNil: [:object | {object}]
+]
+
+{
+	#category : #accessing,
 	#'squeak_changestamp' : 'phkeese 10/9/2026 13:45'
 }
 SRHand >> halo [
@@ -509,28 +540,6 @@ SRHand >> inputState [
 	^ inputState
 ]
 
-{
-	#category : #testing,
-	#'squeak_changestamp' : 'jl-MCPServer 11/25/2026 19:06'
-}
-SRHand >> isAimingAtStickHolder [
-	"The stick walks while it merely hovers a panel or map; a trigger press on it hands it the stick."
-	^ self cursorTarget
-		ifNil: [false]
-		ifNotNil: [:target | target ancestorChain anySatisfy: [:each | each holdsStick]]
-]
-
-{
-	#category : #testing,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 15:41'
-}
-SRHand >> isHoldingStickHolder [
-
-	^ self grabbedObject
-		ifNil: [false]
-		ifNotNil: [:object | object holdsStick]
-]
-
 { #category : #testing }
 SRHand >> isLeft [
 
@@ -589,6 +598,15 @@ SRHand >> opposite [
 	^self isRight 
 		ifTrue: [self avatar leftHand]
 		ifFalse: [self avatar rightHand]
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRHand >> otherHand [
+
+	^ self avatar ifNotNil: [self opposite]
 ]
 
 {
@@ -689,11 +707,29 @@ SRHand >> step: deltaTime [
 
 {
 	#category : #testing,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 15:41'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
 }
 SRHand >> stickIsClaimed [
 
-	^ self isAimingAtStickHolder or: [self isHoldingStickHolder]
+	^ (self stickIsClaimedBy: #aimedObjects claim: #aimedStickClaim)
+		or: [self stickIsClaimedBy: #grabbedObjects claim: #grabbedStickClaim]
+]
+
+{
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRHand >> stickIsClaimedBy: objectsSelector claim: claimSelector [
+
+	^ (self
+		any: (self perform: objectsSelector)
+		claim: claimSelector
+		satisfies: [:claim | SRStickClaim claimsActiveHand: claim])
+			or: [self otherHand notNil and: [
+				self
+					any: (self otherHand perform: objectsSelector)
+					claim: claimSelector
+					satisfies: [:claim | SRStickClaim claimsOtherHand: claim]]]
 ]
 
 {

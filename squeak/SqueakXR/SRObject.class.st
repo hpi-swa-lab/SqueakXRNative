@@ -210,6 +210,15 @@ SRObject >> addHighlight: color [
 ]
 
 {
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRObject >> aimedStickClaim [
+
+	^ SRStickClaim none
+]
+
+{
 	#category : #input,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/9/2026 13:58'
 }
@@ -808,6 +817,15 @@ SRObject >> grabTarget: anObjectOrNil [
 ]
 
 {
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRObject >> grabbedStickClaim [
+
+	^ SRStickClaim none
+]
+
+{
 	#category : #accessing,
 	#'squeak_changestamp' : 'phkeese 10/1/2026 13:21'
 }
@@ -916,15 +934,6 @@ SRObject >> hasHalo [
 SRObject >> hasParent [
 
 	^ parent notNil
-]
-
-{
-	#category : #testing,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 15:41'
-}
-SRObject >> holdsStick [
-	"While aimed at or held, an object answering true gets that hand's stick: turning, walking, flying and teleport leave it alone."
-	^ false
 ]
 
 {
