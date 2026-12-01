@@ -520,6 +520,17 @@ SRHand >> isAimingAtStickHolder [
 		ifNotNil: [:target | target ancestorChain anySatisfy: [:each | each holdsStick]]
 ]
 
+{
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 15:41'
+}
+SRHand >> isHoldingStickHolder [
+
+	^ self grabbedObject
+		ifNil: [false]
+		ifNotNil: [:object | object holdsStick]
+]
+
 { #category : #testing }
 SRHand >> isLeft [
 
@@ -674,6 +685,15 @@ SRHand >> squeeze [
 SRHand >> step: deltaTime [
 
 	self updateCursorSpecies.
+]
+
+{
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 15:41'
+}
+SRHand >> stickIsClaimed [
+
+	^ self isAimingAtStickHolder or: [self isHoldingStickHolder]
 ]
 
 {

@@ -10,12 +10,12 @@ Class {
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'jl-MCPServer 11/25/2026 19:06'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 15:41'
 }
 SRTeleportAction >> run: inputState [
 
 	self hand avatar ifNotNil: [:avatar |
-		self hand isAimingAtStickHolder
+		self hand stickIsClaimed
 			ifTrue: [avatar cancelTeleportAim]
 			ifFalse: [self updateTeleportOf: avatar with: inputState joystick vector]].
 	^ true

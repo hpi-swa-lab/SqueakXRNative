@@ -920,10 +920,10 @@ SRObject >> hasParent [
 
 {
 	#category : #testing,
-	#'squeak_changestamp' : 'jl-MCPServer 11/25/2026 19:06'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 15:41'
 }
 SRObject >> holdsStick [
-	"A focused object under the ray that answers true gets the right stick: turning, walking, flying and teleport leave it alone."
+	"While aimed at or held, an object answering true gets that hand's stick: turning, walking, flying and teleport leave it alone."
 	^ false
 ]
 
