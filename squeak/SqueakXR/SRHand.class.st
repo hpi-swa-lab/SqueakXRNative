@@ -31,6 +31,7 @@ Class {
 		'grabIntersection'
 	],
 	#classVars : [
+		'CursorSpecies',
 		'EndRate',
 		'SharedTool',
 		'ShowInputDebug',
@@ -41,6 +42,28 @@ Class {
 	#category : #'SqueakXR-Objects',
 	#'squeak_changestamp' : '<historical>'
 }
+
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 10:08'
+}
+SRHand class >> cursorSpecies [
+	<preference: 'Cursor Species'
+		category: 'SqueakXR'
+		description: 'Which subclass of SRCursor the hands use as cursor'
+		type: #String>
+
+	^ (CursorSpecies ifNotNil: [Smalltalk classNamed: CursorSpecies asString]) ifNil: [SRPointRayCursor]
+]
+
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 10:08'
+}
+SRHand class >> cursorSpecies: aClassOrName [
+
+	CursorSpecies := aClassOrName.
+]
 
 {
 	#category : #'instance creation',
@@ -439,7 +462,7 @@ SRHand >> highlightSelectedObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'phkeese 12/1/2026 10:03'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 10:08'
 }
 SRHand >> initialize [
 
@@ -453,7 +476,7 @@ SRHand >> initialize [
 	inputState := SRHandInputState new.
 	actions := OrderedCollection new.
 	
-	self cursor: SRPointRayCursor new.
+	self cursor: self class cursorSpecies new.
 	
 	self addActions: {
 		SRSetFocusAction new.
@@ -645,6 +668,15 @@ SRHand >> squeeze [
 ]
 
 {
+	#category : #stepping,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 10:08'
+}
+SRHand >> step: deltaTime [
+
+	self updateCursorSpecies.
+]
+
+{
 	#category : #actions,
 	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 18:46'
 }
@@ -692,6 +724,17 @@ SRHand >> topButton [
 SRHand >> trigger [
 
 	^ self inputState trigger
+]
+
+{
+	#category : #stepping,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 10:08'
+}
+SRHand >> updateCursorSpecies [
+
+	| species |
+	species := self class cursorSpecies.
+	cursor class == species ifFalse: [self cursor: species new].
 ]
 
 {
