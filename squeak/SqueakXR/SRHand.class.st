@@ -5,29 +5,20 @@ Class {
 	#name : #SRHand,
 	#superclass : #SRObject,
 	#instVars : [
-		'aPressed',
 		'actionState',
 		'actions',
 		'avatar',
 		'body',
 		'cursor',
 		'firstIntersection',
-		'grabbedObject',
-		'grabbedRelativeTransform',
 		'halo',
 		'handIndex',
-		'hoveredMenuItem',
 		'inputDebugLabel',
 		'inputState',
 		'lastInputEvent',
-		'menuPressed',
 		'selectedObject',
-		'squeezePressed',
 		'tool',
 		'toolPreview',
-		'triggerPressed',
-		'turnArmed',
-		'xPressed',
 		'grabIntersection'
 	],
 	#classVars : [
@@ -498,16 +489,11 @@ SRHand >> highlightSelectedObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 10:08'
+	#'squeak_changestamp' : 'phkeese 12/2/2026 15:55'
 }
 SRHand >> initialize [
 
 	super initialize.
-	
-	triggerPressed := false.
-	aPressed := false.
-	squeezePressed := false.
-	xPressed := false.
 	
 	inputState := SRHandInputState new.
 	actions := OrderedCollection new.
