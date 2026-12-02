@@ -58,11 +58,16 @@ SRHand class >> cursorSpecies [
 
 {
 	#category : #preferences,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 10:08'
+	#'squeak_changestamp' : 'phkeese 12/2/2026 15:04'
 }
 SRHand class >> cursorSpecies: aClassOrName [
 
 	CursorSpecies := aClassOrName.
+	self allInstancesDo: [:hand |
+		hand cursor class == self cursorSpecies ifFalse: [
+			hand cursor: self cursorSpecies new
+		]
+	]
 ]
 
 {
@@ -697,15 +702,6 @@ SRHand >> squeeze [
 ]
 
 {
-	#category : #stepping,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 10:08'
-}
-SRHand >> step: deltaTime [
-
-	self updateCursorSpecies.
-]
-
-{
 	#category : #testing,
 	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
 }
@@ -780,17 +776,6 @@ SRHand >> topButton [
 SRHand >> trigger [
 
 	^ self inputState trigger
-]
-
-{
-	#category : #stepping,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 10:08'
-}
-SRHand >> updateCursorSpecies [
-
-	| species |
-	species := self class cursorSpecies.
-	cursor class == species ifFalse: [self cursor: species new].
 ]
 
 {
