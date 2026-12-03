@@ -388,6 +388,15 @@ SRMorphPanel >> hoverAt: aPointOrNil [
 ]
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'jl-MCPServer 12/3/2026 11:15'
+}
+SRMorphPanel >> hoverPoint [
+	"The Morph point under the pointer ray, nil when the ray is elsewhere."
+	^ lastHoverPoint
+]
+
+{
 	#category : #initialization,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 11:41'
 }
