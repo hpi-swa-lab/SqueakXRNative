@@ -361,7 +361,7 @@ SRMorphPanel >> hasKeyboardFocus [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'MCPServer (jl) 11/18/2026 19:12'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 11:41'
 }
 SRMorphPanel >> hoverAt: aPointOrNil [
 	"Squeak's MouseOverHandler hit-tests the whole 2D world, where the morphs of
@@ -383,7 +383,9 @@ SRMorphPanel >> hoverAt: aPointOrNil [
 		previous do: [:each |
 			(over includes: each) ifFalse: [each handleEvent: event asMouseLeave]].
 		over reverseDo: [:each |
-			(previous includes: each) ifFalse: [each handleEvent: event asMouseEnter]]].
+			(previous includes: each) ifFalse: [each handleEvent: event asMouseEnter]].
+		aPointOrNil ifNotNil: [self moveOver: over to: aPointOrNil hand: hand]].
+	self requestBalloonFor: over at: aPointOrNil hand: hand.
 	hoveredMorphs := over.
 ]
 
@@ -607,6 +609,24 @@ SRMorphPanel >> mouseWheelEventFor: notches at: aPoint [
 		buttons: SRDesktopInputState current morphicModifierBits
 		hand: self currentHand
 		stamp: Sensor eventTimeNow
+]
+
+{
+	#category : #events,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 11:39'
+}
+SRMorphPanel >> moveOver: someMorphs to: aPoint hand: aHand [
+	"Only for morphs that track the pointer within themselves, such as a balloon per part."
+	someMorphs do: [:each |
+		each wantsEveryMouseMove ifTrue: [
+			each handleEvent: (MouseMoveEvent new
+				setType: #mouseMove
+				startPoint: aPoint
+				endPoint: aPoint
+				trail: {aPoint}
+				buttons: 0
+				hand: aHand
+				stamp: Sensor eventTimeNow)]].
 ]
 
 {
@@ -842,6 +862,26 @@ SRMorphPanel >> removeMorph [
 ]
 
 {
+	#category : #events,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 11:57'
+}
+SRMorphPanel >> requestBalloonFor: someMorphs at: aPointOrNil hand: aHand [
+	"The hand places balloon help at the desktop pointer, and drops it unless that pointer is over the morph, so the panel shows it where the ray is. Not a world alarm: those only fire while the desktop shows this world's project."
+	| target text request |
+	target := someMorphs detect: [:each | each wantsBalloon] ifNone: [nil].
+	text := target ifNotNil: [target balloonText].
+	request := aHand valueOfProperty: #xrBalloonRequest.
+	(request isNil and: [target isNil]) ifTrue: [^ self].
+	(request notNil and: [request first == target and: [request second = text]]) ifTrue: [^ self].
+	request ifNotNil: [aHand deleteBalloonTarget: request first].
+	target ifNil: [^ aHand removeProperty: #xrBalloonRequest].
+	request := {target. text. aPointOrNil}.
+	aHand setProperty: #xrBalloonRequest toValue: request.
+	[(Delay forMilliseconds: target balloonHelpDelayTime) wait.
+	 Project current addDeferredUIMessage: [self showBalloon: request]] fork.
+]
+
+{
 	#category : #resizing,
 	#'squeak_changestamp' : 'MCPServer 8/3/2026 18:00'
 }
@@ -887,6 +927,21 @@ SRMorphPanel >> sendToMouseFocus: aMouseEvent [
 	(focus notNil and: [focus == self morph or: [focus hasOwner: self morph]])
 		ifFalse: [^ aMouseEvent becomeActiveDuring: [self morph processEvent: aMouseEvent]].
 	hand sendFocusEvent: aMouseEvent to: focus clear: [hand releaseMouseFocus: focus].
+]
+
+{
+	#category : #events,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 11:57'
+}
+SRMorphPanel >> showBalloon: aRequest [
+	"Only while the ray is still where the balloon was asked for."
+	| target hand |
+	target := aRequest first.
+	hand := target world ifNil: [^ self] ifNotNil: [:world | world primaryHand].
+	(hand valueOfProperty: #xrBalloonRequest) == aRequest ifFalse: [^ self].
+	(target balloonMorphClass string: aRequest second for: target balloonHelpAligner)
+		balloonOwner: target;
+		popUpAt: aRequest third forHand: hand.
 ]
 
 {

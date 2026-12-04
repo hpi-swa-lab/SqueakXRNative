@@ -269,6 +269,27 @@ SRMorphPanelTest >> testAWindowOpenedByAClickKeepsItsDistance [
 
 {
 	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 10:45'
+}
+SRMorphPanelTest >> testAWindowOpensInFrontOfThePanelWithTheKeyboardFocus [
+	| camera working window toWorking toWindow |
+	camera := avatar camera.
+	morphicWorld viewBox: (0 @ 0 extent: 800 @ 600).
+	working := self panelOf: self openWindowInMorphic.
+	working globalTransform: (Matrix4x4
+		objectLookAt: camera globalTranslation
+		from: camera globalTranslation + (camera forward * 1m) + (Vector3 right * 0.3m)
+		up: Vector3 up).
+	xrWorld keyboardFocus: working.
+	window := self openWindowInMorphic.
+	toWorking := working globalTranslation - camera globalTranslation.
+	toWindow := (self panelOf: window) globalTranslation - camera globalTranslation.
+	self assert: toWindow length < toWorking length.
+	self assert: (toWindow normalized dot: toWorking normalized) > 0.999.
+]
+
+{
+	#category : #tests,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/18/2026 19:12'
 }
 SRMorphPanelTest >> testArrowKeysReachTheMenuHoldingTheKeyboardFocus [
@@ -288,6 +309,45 @@ SRMorphPanelTest >> testArrowKeysReachTheMenuHoldingTheKeyboardFocus [
 		stamp: 0.
 	(self panelOf: window) deliverKeyboardEvent: event.
 	self assert: menu selectedItem notNil.
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 11:41'
+}
+SRMorphPanelTest >> testBalloonHelpOfAMorphOutsideAPanelGetsNoPanel [
+	| button |
+	button := SimpleButtonMorph new label: 'help'; yourself.
+	SRMorphPanel withoutAddingToWorldDo: [morphicWorld addMorph: button].
+	(NewBalloonMorph string: 'what it does' for: button)
+		balloonOwner: button;
+		popUpAt: button center forHand: morphicWorld primaryHand.
+	self deny: (self panels anySatisfy: [:each | each morph isKindOf: NewBalloonMorph]).
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 11:41'
+}
+SRMorphPanelTest >> testBalloonHelpShowsOnThePanelOfItsMorph [
+	| window button windowPanel request balloon balloonPanel |
+	window := self openWindowInMorphic.
+	button := SimpleButtonMorph new label: 'help'; setBalloonText: 'what it does'; yourself.
+	window addMorph: button.
+	button position: window center.
+	windowPanel := self panelOf: window.
+	windowPanel hoverAt: button center.
+	request := morphicWorld primaryHand valueOfProperty: #xrBalloonRequest.
+	self assert: button == request first.
+	windowPanel showBalloon: request.
+	balloon := morphicWorld submorphs detect: [:each | each isKindOf: NewBalloonMorph].
+	balloonPanel := self panelOf: balloon.
+	self
+		assert: ((balloonPanel forward - windowPanel forward) length) < 0.001;
+		assert: balloonPanel ignoreCollision;
+		assert: (balloonPanel allDescendantsSelect: [:each | each ignoreCollision not]) isEmpty.
+	windowPanel hoverAt: nil.
+	self deny: (self panels anySatisfy: [:each | each morph == balloon]).
 ]
 
 {
@@ -403,6 +463,32 @@ SRMorphPanelTest >> testHoveringAnItemWithASubmenuOpensItBesideTheMenu [
 	self
 		assert: sub owner == morphicWorld;
 		assert: (self panels anySatisfy: [:each | each morph == sub]).
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 11:41'
+}
+SRMorphPanelTest >> testHoveringReachesMorphsThatTrackThePointer [
+	| window toggle holder panel |
+	window := self openWindowInMorphic.
+	holder := ValueHolder new contents: #a; yourself.
+	toggle := SWASegmentedToggle new
+		target: holder getSelector: #contents setSelector: #contents:;
+		segments: {#a -> 'Alpha'. #b -> 'Beta'};
+		yourself.
+	toggle extent: toggle width @ 30.
+	window addMorph: toggle.
+	toggle position: window center.
+	panel := self panelOf: window.
+	panel hoverAt: toggle left + toggle segmentEdges second + 10 @ toggle center y.
+	self assert: 'Beta' equals: toggle balloonText.
+	self assert: 'Beta' equals: (morphicWorld primaryHand valueOfProperty: #xrBalloonRequest) second.
+	panel hoverAt: toggle left + toggle shift + 5 @ toggle center y.
+	self assert: 'Alpha' equals: toggle balloonText.
+	self assert: 'Alpha' equals: (morphicWorld primaryHand valueOfProperty: #xrBalloonRequest) second.
+	panel hoverAt: nil.
+	self assert: nil equals: toggle balloonText.
 ]
 
 {
