@@ -1462,14 +1462,14 @@ SRObject >> onWorldStopped [
 
 {
 	#category : #hierarchy,
-	#'squeak_changestamp' : 'leo 11/4/2026 19:42'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 16:21'
 }
 SRObject >> openInFront [
 
 	| camera |
 	self openInWorld.
 	camera := self world camera.
-	self translation: camera globalTranslation + camera forward * 0.75m.
+	self translation: camera globalTranslation + (camera forward * 0.75m).
 ]
 
 {

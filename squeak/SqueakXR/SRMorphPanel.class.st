@@ -246,6 +246,43 @@ SRMorphPanel >> focusPoint [
 ]
 
 {
+	#category : #folding,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:55'
+}
+SRMorphPanel >> foldAt: aMorphX angle: degrees [
+	"Left of aMorphX stays in the plane; the rest turns about aMorphX, degrees toward the front."
+
+	| fraction width height right up main side hinge turn |
+	(morph isNil or: [aMorphX isNil or: [aMorphX <= morph left or: [aMorphX >= morph right]]])
+		ifTrue: [^ self unfold].
+	fraction := aMorphX - morph left / morph width.
+	self sections size = 2 ifFalse: [
+		self sections do: [:each | each remove].
+		self newSection; newSection].
+	main := self sections first.
+	side := self sections last.
+	width := plane scale x.
+	height := plane scale z.
+	right := plane localRotation rotateVector: 1 @ 0 @ 0.
+	up := plane localRotation rotateVector: 0 @ 0 @ 1.
+	main
+		texcoords: (0 @ 0 corner: fraction @ 1);
+		localRotation: plane localRotation;
+		scale: (width * fraction) @ 1 @ height;
+		localPosition: plane localPosition + (right * (width * (fraction / 2 - 0.5))).
+	turn := Quaternion angle: degrees axis: up.
+	((turn rotateVector: right) dot: Vector3 forward) < 0 ifTrue: [
+		turn := Quaternion angle: degrees negated axis: up].
+	hinge := plane localPosition + (right * (width * (fraction - 0.5))).
+	side
+		texcoords: (fraction @ 0 corner: 1 @ 1);
+		localRotation: plane localRotation * turn;
+		scale: (width * (1 - fraction)) @ 1 @ height;
+		localPosition: hinge + ((turn rotateVector: right) * (width * (1 - fraction) / 2)).
+	plane showsTexture: false; ignoreCollision: true.
+]
+
+{
 	#category : #geometry,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 13:51'
 }
@@ -287,39 +324,40 @@ SRMorphPanel >> getClickPoint: anEvent [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'MCPServer (jl) 11/18/2026 18:56'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:57'
 }
 SRMorphPanel >> globalPointForMorphPoint: aPoint [
-	| normalized |
-	normalized := (aPoint - self morph topLeft) / self morph extent - 0.5 asPoint.
-	^ plane globalTransform localPointToGlobal: normalized x @ 0 @ normalized y
+
+	| coordinate target |
+	coordinate := aPoint - self morph topLeft / self morph extent.
+	target := self planeAtTextureCoordinate: coordinate.
+	^ target globalTransform localPointToGlobal: (target localPointAtTextureCoordinate: coordinate)
 ]
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'MCPServer (leo) 11/16/2026 15:10'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 16:30'
 }
 SRMorphPanel >> grabTarget: anObject [
 
 	super grabTarget: anObject.
 	plane ifNotNil: [plane grabTarget: self grabTarget].
+	self sections do: [:each | each grabTarget: self grabTarget].
 ]
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'MCPServer 5/29/2026 14:29'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:54'
 }
 SRMorphPanel >> handleRaycast: intersectionResult [
 
-	| normalizedPoint clickPoint point downEvent upEvent thumbstickY actionState |
+	| clickPoint downEvent upEvent thumbstickY actionState |
 	self morph ifNil: [^ self].
 	
 	self world keyboardFocus: self.
 	self morph isSystemWindow ifTrue: [self morph beKeyWindow].
 	
-	point := plane globalTransform globalPointToLocal: intersectionResult point.
-	normalizedPoint := point xz asPoint + 0.5 asPoint.
-	clickPoint := (normalizedPoint * (self morph extent)) + self morph topLeft.
+	clickPoint := self morphPointForGlobalPoint: intersectionResult point.
 	
 	Project current addDeferredUIMessage: [
 		actionState := intersectionResult actionState.
@@ -508,14 +546,11 @@ SRMorphPanel >> morph: aMorph [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 12:49'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:54'
 }
 SRMorphPanel >> morphPointForGlobalPoint: aVector [
 
-	| normalizedPoint point |
-	point := plane globalTransform globalPointToLocal: aVector.
-	normalizedPoint := point xz asPoint + 0.5 asPoint.
-	^ (normalizedPoint * (self morph extent)) + self morph topLeft
+	^ ((self planeAt: aVector) textureCoordinateAt: aVector) * self morph extent + self morph topLeft
 ]
 
 {
@@ -637,6 +672,24 @@ SRMorphPanel >> moveOver: someMorphs to: aPoint hand: aHand [
 				buttons: 0
 				hand: aHand
 				stamp: Sensor eventTimeNow)]].
+]
+
+{
+	#category : #folding,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 16:30'
+}
+SRMorphPanel >> newSection [
+	"Like the plane, a section passes a grab on to what moves the whole, e.g. an app around this panel."
+
+	| section |
+	section := SRPlaneSection new
+		grabTarget: self grabTarget;
+		cursorMode: SRCursorMode ignore;
+		addDependent: self;
+		yourself.
+	section material: plane material.
+	self addChild: section.
+	^ section
 ]
 
 {
@@ -813,6 +866,24 @@ SRMorphPanel >> plane [
 ]
 
 {
+	#category : #folding,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:54'
+}
+SRMorphPanel >> planeAt: aGlobalPoint [
+
+	^ self sections detect: [:each | each containsGlobalPoint: aGlobalPoint] ifNone: [plane]
+]
+
+{
+	#category : #folding,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:57'
+}
+SRMorphPanel >> planeAtTextureCoordinate: aPoint [
+
+	^ self sections detect: [:each | each containsTextureCoordinate: aPoint] ifNone: [plane]
+]
+
+{
 	#category : #events,
 	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 11:24'
 }
@@ -926,6 +997,15 @@ SRMorphPanel >> rightClickAt: aVector by: aHand [
 ]
 
 {
+	#category : #folding,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:54'
+}
+SRMorphPanel >> sections [
+
+	^ self children select: [:each | each isKindOf: SRPlaneSection]
+]
+
+{
 	#category : #events,
 	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 11:24'
 }
@@ -960,6 +1040,16 @@ SRMorphPanel >> showBalloon: aRequest [
 }
 SRMorphPanel >> snapResizers [
 	self resizers do: [:each | each snapToCorner]
+]
+
+{
+	#category : #folding,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:54'
+}
+SRMorphPanel >> unfold [
+
+	self sections do: [:each | each remove].
+	plane showsTexture: true; ignoreCollision: false.
 ]
 
 {

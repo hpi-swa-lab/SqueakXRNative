@@ -38,11 +38,20 @@ Morph >> openInXRWorld [
 
 {
 	#category : #'*SqueakXR-morphic',
-	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:37'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:55'
+}
+Morph >> paneBounds [
+
+	^ {self bounds}
+]
+
+{
+	#category : #'*SqueakXR-morphic',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:55'
 }
 Morph >> primaryPaneBounds [
 
-	^ self bounds
+	^ self paneBounds first
 ]
 
 {

@@ -48,6 +48,29 @@ SRPlane >> collisionGeometry [
 		object: self
 ]
 
+{
+	#category : #'texture coordinates',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:54'
+}
+SRPlane >> containsGlobalPoint: aGlobalPoint [
+
+	| local |
+	local := self globalTransform globalPointToLocal: aGlobalPoint.
+	^ local y abs < 1cm and: [local x abs <= 0.501 and: [local z abs <= 0.501]]
+]
+
+{
+	#category : #'texture coordinates',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:57'
+}
+SRPlane >> containsTextureCoordinate: aPoint [
+	"Closed on all sides, so the right edge of the texture belongs to a plane too."
+
+	| rect |
+	rect := self texcoords.
+	^ (aPoint x between: rect left and: rect right) and: [aPoint y between: rect top and: rect bottom]
+]
+
 { #category : #accessing }
 SRPlane >> height [
 
@@ -72,6 +95,17 @@ SRPlane >> initialize [
 }
 SRPlane >> isSolid [
 	^ solid ifNil: [false]
+]
+
+{
+	#category : #'texture coordinates',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:57'
+}
+SRPlane >> localPointAtTextureCoordinate: aPoint [
+
+	| unit |
+	unit := aPoint - self texcoords origin / self texcoords extent - 0.5 asPoint.
+	^ unit x @ 0 @ unit y
 ]
 
 {
@@ -140,10 +174,39 @@ SRPlane >> planeUp [
 
 {
 	#category : #accessing,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:54'
+}
+SRPlane >> showsTexture: aBoolean [
+
+	meshObject visible: aBoolean.
+]
+
+{
+	#category : #accessing,
 	#'squeak_changestamp' : 'MCPServer (SqueakXR) 10/20/2026 13:43'
 }
 SRPlane >> solid: aBoolean [
 	solid := aBoolean.
+]
+
+{
+	#category : #'texture coordinates',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:57'
+}
+SRPlane >> texcoords [
+	"The part of the texture this plane shows."
+
+	^ 0 @ 0 corner: 1 @ 1
+]
+
+{
+	#category : #'texture coordinates',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:57'
+}
+SRPlane >> textureCoordinateAt: aGlobalPoint [
+
+	^ self texcoords origin
+		+ (((self globalTransform globalPointToLocal: aGlobalPoint) xz asPoint + 0.5 asPoint) * self texcoords extent)
 ]
 
 { #category : #accessing }
