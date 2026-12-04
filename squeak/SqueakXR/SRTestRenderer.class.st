@@ -32,15 +32,6 @@ SRTestRenderer class >> xr [
 ]
 
 {
-	#category : #testing,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:05'
-}
-SRTestRenderer >> canStartWhileRunning [
-
-	^ isXR not
-]
-
-{
 	#category : #accessing,
 	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:05'
 }
@@ -103,6 +94,14 @@ SRTestRenderer >> setup [
 SRTestRenderer >> shutdown [
 
 	events add: #shutdown.
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:15'
+}
+SRTestRenderer >> startInputIn: aWorld [
+	self isXR ifTrue: [events add: #startInput].
 ]
 
 {

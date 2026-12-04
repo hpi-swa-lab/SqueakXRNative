@@ -766,21 +766,15 @@ SRHand >> trigger [
 
 {
 	#category : #updating,
-	#'squeak_changestamp' : 'phkeese 11/16/2026 15:35'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:43'
 }
 SRHand >> updateFirstIntersection [
-	"Update the intersection used for cursorPoint and cursorTarget.
-	Grabbed objects override all other collisions and second-pass objects are preferred over all others."
+	"Grabbed objects override all other collisions."
 
-	| all secondPass grabbed |
-	self grabbedObject ifNotNil: [
-		grabbed := self cursor intersectionsSelect: [:inter | inter object = self grabbedObject].
-		firstIntersection := self selectIntersection: grabbed
-	] ifNil: [
-		all := self cursor intersections.
-		secondPass := all select: [:inter | inter object renderInSecondPass].
-		firstIntersection := (self selectIntersection: secondPass) ifNil: [self selectIntersection: all].
-	]
+	| grabbed |
+	self grabbedObject ifNil: [^ self selectTargetsFrom: self cursor intersections].
+	grabbed := self cursor intersectionsSelect: [:inter | inter object = self grabbedObject].
+	firstIntersection := self selectIntersection: grabbed.
 ]
 
 {

@@ -250,15 +250,6 @@ SRRenderer >> cameraUp [
 ]
 
 {
-	#category : #testing,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:05'
-}
-SRRenderer >> canStartWhileRunning [
-
-	^ true
-]
-
-{
 	#category : #'render-loop',
 	#'squeak_changestamp' : 'phkeese 10/15/2026 17:32'
 }
@@ -577,6 +568,13 @@ SRRenderer >> simpleDrawLoop [
 		Raylib closeWindow.]
 	
 	
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:14'
+}
+SRRenderer >> startInputIn: aWorld [
 ]
 
 { #category : #experiments }

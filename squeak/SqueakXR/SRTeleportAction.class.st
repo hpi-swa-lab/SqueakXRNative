@@ -23,11 +23,11 @@ SRTeleportAction >> run: inputState [
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 14:56'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:27'
 }
 SRTeleportAction >> updateTeleportOf: anAvatar with: aStick [
 
-	SRAvatar locomotionStyle == #teleport ifFalse: [^ anAvatar cancelTeleportAim].
+	anAvatar locomotionStyle == #teleport ifFalse: [^ anAvatar cancelTeleportAim].
 	(aStick x = 0 and: [aStick y = 0])
 		ifTrue: [anAvatar commitTeleport]
 		ifFalse: [anAvatar aimTeleportFrom: self hand].

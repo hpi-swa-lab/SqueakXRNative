@@ -236,6 +236,16 @@ SRMorphPanel >> detachedMorph [
 ]
 
 {
+	#category : #aligning,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:37'
+}
+SRMorphPanel >> focusPoint [
+
+	morph ifNil: [^ super focusPoint].
+	^ self globalPointForMorphPoint: (morph primaryPaneBounds origin + morph primaryPaneBounds corner) / 2
+]
+
+{
 	#category : #geometry,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 13:51'
 }

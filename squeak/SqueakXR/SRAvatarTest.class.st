@@ -62,24 +62,26 @@ SRAvatarTest >> planeOf: aMorphPanel [
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:59'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRAvatarTest >> setUp [
 
 	super setUp.
-	savedLocomotionStyle := SRAvatar classPool at: #ContinuousLocomotion ifAbsent: [nil].
+	savedLocomotionStyle := #(#ContinuousLocomotionOnDesktop #ContinuousLocomotionInXR) collect: [:each | SRAvatar classPool at: each].
 	savedWalkSpeed := SRAvatar classPool at: #WalkSpeed ifAbsent: [nil].
-	SRAvatar classPool at: #ContinuousLocomotion put: nil.
+	SRAvatar continuousLocomotionOnDesktop: nil; continuousLocomotionInXR: nil.
 	SRAvatar classPool at: #WalkSpeed put: nil.
 ]
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:59'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRAvatarTest >> tearDown [
 
-	SRAvatar classPool at: #ContinuousLocomotion put: savedLocomotionStyle.
+	SRAvatar
+		continuousLocomotionOnDesktop: savedLocomotionStyle first;
+		continuousLocomotionInXR: savedLocomotionStyle second.
 	SRAvatar classPool at: #WalkSpeed put: savedWalkSpeed.
 	super tearDown.
 ]
@@ -104,6 +106,23 @@ SRAvatarTest >> testCancellingTheTeleportAimHidesTheWholePreviewWithoutTeleporti
 	self assert: before equals: avatar translation.
 	self deny: (avatar teleportPreview children anySatisfy: [:each | each visible]).
 	self assert: nil equals: avatar teleportPreview landingPoint.
+]
+
+{
+	#category : #'\'tests - locomotion\'',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRAvatarTest >> testDesktopAndHeadsetAvatarsHaveTheirOwnLocomotion [
+	| desktop headset |
+	desktop := SRAvatar inputStrategy: SRDesktopInputStrategy new renderer: SRTestRenderer flat.
+	headset := SRAvatar inputStrategy: SRXRControllerInputStrategy new renderer: SRTestRenderer xr.
+	SRAvatar continuousLocomotionOnDesktop: true; continuousLocomotionInXR: false.
+	self assert: desktop stickWalksThePlayer.
+	self assert: #teleport equals: headset locomotionStyle.
+	headset continuousLocomotion: true.
+	desktop continuousLocomotion: false.
+	self assert: SRAvatar continuousLocomotionInXR.
+	self deny: SRAvatar continuousLocomotionOnDesktop.
 ]
 
 {
@@ -187,12 +206,12 @@ SRAvatarTest >> testLeaningIntoAWallDoesNotMoveTheWorld [
 
 {
 	#category : #tests,
-	#'squeak_changestamp' : 'jl-MCPServer 11/23/2026 16:25'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRAvatarTest >> testLeftStickWalksUntilATriggerSelectsTheAimedPanel [
 	| avatar world panel |
 	avatar := SRAvatar new.
-	SRAvatar locomotionStyle: #continuous.
+	avatar continuousLocomotion: true.
 	avatar leftHand inputState joystick vertical: 1.
 	world := SRWorld new.
 	panel := SRMorphPanel new.
@@ -354,21 +373,21 @@ SRAvatarTest >> testStandingOnTheFloorDoesNotFreezeTheCorrection [
 
 {
 	#category : #'tests - locomotion',
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:59'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRAvatarTest >> testStickWalksOnlyInContinuousStyle [
 
 	| avatar |
 	avatar := SRAvatar new.
-	SRAvatar locomotionStyle: #teleport.
+	avatar continuousLocomotion: false.
 	self deny: avatar stickWalksThePlayer.
-	SRAvatar locomotionStyle: #continuous.
+	avatar continuousLocomotion: true.
 	self assert: avatar stickWalksThePlayer.
 ]
 
 {
 	#category : #tests,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:59'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:27'
 }
 SRAvatarTest >> testTeleportBringsOpenMenusAlongButLeavesThePreviewBehind [
 
@@ -377,7 +396,7 @@ SRAvatarTest >> testTeleportBringsOpenMenusAlongButLeavesThePreviewBehind [
 	avatar := SRAvatar new translation: 10.0 @ 4.0 @ 10.0; yourself.
 	avatar camera translation: -1.5 @ 1.7 @ -2.3.
 	scene addChild: avatar.
-	menu := SRMenu new translation: 1 @ 1.5 @ -2; yourself.
+	menu := SRMenu new translation: 1 @ 1.5 @ -2; avatar: avatar; yourself.
 	scene addChild: menu.
 	preview := SRTeleportPreview new translation: 9 @ 0 @ 9; yourself.
 	scene addChild: preview.
@@ -415,6 +434,24 @@ SRAvatarTest >> testTeleportLeavesNoCorrectionToWalkOff [
 		stickMotion: nil
 		dt: 0.05.
 	self assert: correction length < 0.01.
+]
+
+{
+	#category : #'\'tests\'',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRAvatarTest >> testTeleportLeavesTheMenusOfOtherAvatarsBehind [
+	| scene avatar other menu |
+	scene := SRObject new.
+	avatar := SRAvatar new.
+	other := SRAvatar new.
+	scene addChild: avatar; addChild: other.
+	menu := SRMenu new translation: 1 @ 1.5 @ -2; avatar: other; yourself.
+	scene addChild: menu.
+	self deny: (avatar travellers includes: menu).
+	avatar teleportTo: 20 @ 0 @ -30.
+	self assert: 0.001 > ((menu globalTranslation - (1 @ 1.5 @ -2)) length).
+	self assert: (other travellers includes: menu).
 ]
 
 {

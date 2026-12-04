@@ -1942,11 +1942,10 @@ SRObject >> translation: aVector3 [
 ]
 
 {
-	#category : #testing,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:00'
+	#category : #'\'testing\'',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:26'
 }
-SRObject >> travelsWithAvatar [
-
+SRObject >> travelsWith: anAvatar [
 	^ false
 ]
 

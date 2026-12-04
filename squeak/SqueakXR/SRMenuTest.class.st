@@ -195,6 +195,18 @@ SRMenuTest >> testAMenuIsNotSomethingToStandOn [
 ]
 
 {
+	#category : #'\'\'\'tests\'\'\'',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRMenuTest >> testASubmenuBelongsToTheAvatarOfItsParent [
+	| avatar menu |
+	avatar := SRAvatar new.
+	menu := SRMenu new avatar: avatar; yourself.
+	SRObject new addChild: menu.
+	self assert: (menu openSubmenuFromItem: nil filledBy: [:each | each]) avatar == avatar.
+]
+
+{
 	#category : #tests,
 	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 14:37'
 }

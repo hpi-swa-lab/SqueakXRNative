@@ -273,7 +273,7 @@ SRDesktopInputStrategy >> initialize [
 
 {
 	#category : #input,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 15:16'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:15'
 }
 SRDesktopInputStrategy >> processDesktopInput: delta [
 
@@ -292,7 +292,9 @@ SRDesktopInputStrategy >> processDesktopInput: delta [
 		self avatar toggleOutOfBody].
 
 	(input isKeyPressed: RlKeyboardKey keyF11) ifTrue: [
-		avatar renderer toggleFullscreen].
+		input isShiftDown
+			ifTrue: [self world addHeadsetUser]
+			ifFalse: [avatar renderer toggleFullscreen]].
 
 	(input isKeyPressed: RlKeyboardKey keyKbMenu) ifTrue: [
 		SRActingAvatarVariable value: avatar during: [

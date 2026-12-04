@@ -72,12 +72,12 @@ SRWorldSetUpTest >> testDecliningStopsTheStart [
 
 {
 	#category : #tests,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:54'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:17'
 }
 SRWorldSetUpTest >> testOnlyAnAvatarThatCanRejoinMayLeave [
 
 	self assert: (SRWorld canLeaveWhileRunning: (SRAvatar inputStrategy: SRDesktopInputStrategy new renderer: SRTestRenderer flat)).
-	self deny: (SRWorld canLeaveWhileRunning: (SRAvatar inputStrategy: SRXRControllerInputStrategy new renderer: SRTestRenderer xr)).
+	self assert: (SRWorld canLeaveWhileRunning: (SRAvatar inputStrategy: SRXRControllerInputStrategy new renderer: SRTestRenderer xr)).
 	self deny: (SRWorld canLeaveWhileRunning: SRAvatar new).
 	self deny: (SRWorld canLeaveWhileRunning: nil).
 ]

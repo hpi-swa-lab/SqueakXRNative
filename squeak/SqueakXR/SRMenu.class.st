@@ -13,7 +13,8 @@ Class {
 		'parentMenu',
 		'submenu',
 		'submenuItem',
-		'sticky'
+		'sticky',
+		'avatar'
 	],
 	#category : #'SqueakXR-Objects',
 	#'squeak_changestamp' : '<historical>'
@@ -218,6 +219,22 @@ SRMenu >> addSubmenuItemFor: aSegment under: aPrefix target: anObjectOrNil [
 ]
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:26'
+}
+SRMenu >> avatar [
+	^ avatar
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:26'
+}
+SRMenu >> avatar: anAvatar [
+	avatar := anAvatar.
+]
+
+{
 	#category : #building,
 	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 14:37'
 }
@@ -390,7 +407,7 @@ SRMenu >> openSubmenuFor: aPath target: anObjectOrNil fromItem: anItemOrNil [
 
 {
 	#category : #submenus,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:00'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:26'
 }
 SRMenu >> openSubmenuFromItem: anItemOrNil filledBy: aBlock [
 
@@ -400,6 +417,7 @@ SRMenu >> openSubmenuFromItem: anItemOrNil filledBy: aBlock [
 	reopening ifTrue: [^ nil].
 	sub := self class new
 		parentMenu: self;
+		avatar: avatar;
 		yourself.
 	(self parent ifNil: [self world]) ifNotNil: [:container | container addChild: sub].
 	aBlock value: sub.
@@ -574,11 +592,10 @@ SRMenu >> submenuWasRemoved: aMenu [
 
 {
 	#category : #testing,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:00'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:26'
 }
-SRMenu >> travelsWithAvatar [
-
-	^ true
+SRMenu >> travelsWith: anAvatar [
+	^ avatar == anAvatar
 ]
 
 {

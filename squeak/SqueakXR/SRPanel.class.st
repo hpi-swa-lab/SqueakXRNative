@@ -49,12 +49,14 @@ SRPanel >> alignToCamera [
 
 {
 	#category : #aligning,
-	#'squeak_changestamp' : 'jl-MCPServer 11/25/2026 16:44'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:37'
 }
 SRPanel >> alignTowards: aPoint [
+	"Facing aPoint from the focus point is facing the shifted point from the middle."
 
 	| delta target |
-	delta := self globalRotation inverse * (self alignedRotationFor: aPoint).
+	delta := self globalRotation inverse
+		* (self alignedRotationFor: aPoint + self globalTranslation - self focusPoint).
 	delta a abs >= self class alignedCosine ifTrue: [^ self].
 	target := self grabTarget.
 	self alignmentTween
@@ -80,6 +82,16 @@ SRPanel >> alignedRotationFor: aPoint [
 }
 SRPanel >> alignmentTween [
 	^ alignmentTween ifNil: [alignmentTween := self newAlignmentTween]
+]
+
+{
+	#category : #aligning,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:37'
+}
+SRPanel >> focusPoint [
+	"Where the reader looks; the alignment turns this spot, not the middle, to face the camera."
+
+	^ self globalTranslation
 ]
 
 {
