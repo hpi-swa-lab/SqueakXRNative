@@ -118,6 +118,19 @@ SRPasteUpMorph >> panelOfBalloonOwnerOf: aMorph in: anXRWorld [
 
 {
 	#category : #'pop-up menus',
+	#'squeak_changestamp' : 'jl-MCPServer 12/7/2026 12:36'
+}
+SRPasteUpMorph >> panelOfClickedMenuOf: aMorph in: anXRWorld [
+	"The panel just clicked, when the menu opens at the click in its morph: a button fires on mouse up, after the clicking hand is forgotten."
+	| focus |
+	(aMorph isKindOf: MenuMorph) ifFalse: [^ nil].
+	focus := anXRWorld keyboardFocus.
+	(focus notNil and: [focus isMorphPanel and: [focus world == anXRWorld and: [focus morph notNil]]]) ifFalse: [^ nil].
+	^ (focus morph fullBounds containsPoint: self primaryHand position) ifTrue: [focus]
+]
+
+{
+	#category : #'pop-up menus',
 	#'squeak_changestamp' : 'MCPServer (jl) 11/18/2026 18:56'
 }
 SRPasteUpMorph >> panelOfParentMenuOf: aMorph in: anXRWorld [
@@ -132,18 +145,17 @@ SRPasteUpMorph >> panelOfParentMenuOf: aMorph in: anXRWorld [
 
 {
 	#category : #'pop-up menus',
-	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 11:38'
+	#'squeak_changestamp' : 'jl-MCPServer 12/7/2026 12:36'
 }
 SRPasteUpMorph >> panelTransformFor: aMorph in: anXRWorld [
-	"A pop-up menu opens where the clicking hand is, as the XR menus do. Balloon help
-	and submenus stay on the panel they belong to. Anything else opens in front of the
-	panel being worked in, as Morphic brings a new window to the front; without one,
-	straight ahead."
+	"Submenus, balloon help and a menu opened by a click on a panel stay on that panel, where Squeak put them in 2D. Another pop-up menu opens where the clicking hand is, as the XR menus do. Anything else opens in front of the panel being worked in, as Morphic brings a new window to the front; without one, straight ahead."
 	| camera hand position |
 	(self panelOfParentMenuOf: aMorph in: anXRWorld) ifNotNil: [:parentPanel |
 		^ self transformFor: aMorph besideMenuIn: parentPanel].
 	(self panelOfBalloonOwnerOf: aMorph in: anXRWorld) ifNotNil: [:ownerPanel |
 		^ self transformFor: aMorph besideMenuIn: ownerPanel].
+	(self panelOfClickedMenuOf: aMorph in: anXRWorld) ifNotNil: [:clickedPanel |
+		^ self transformFor: aMorph besideMenuIn: clickedPanel].
 	camera := anXRWorld camera.
 	hand := SRClickingHandVariable value.
 	position := ((aMorph isKindOf: MenuMorph) and: [hand notNil and: [hand avatar notNil]])
