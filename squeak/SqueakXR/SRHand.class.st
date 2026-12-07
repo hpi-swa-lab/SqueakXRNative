@@ -19,7 +19,8 @@ Class {
 		'selectedObject',
 		'tool',
 		'toolPreview',
-		'grabIntersection'
+		'grabIntersection',
+		'openHaloAction'
 	],
 	#classVars : [
 		'CursorSpecies',
@@ -489,7 +490,7 @@ SRHand >> highlightSelectedObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'phkeese 12/2/2026 15:55'
+	#'squeak_changestamp' : 'phkeese 12/7/2026 17:22'
 }
 SRHand >> initialize [
 
@@ -497,13 +498,14 @@ SRHand >> initialize [
 	
 	inputState := SRHandInputState new.
 	actions := OrderedCollection new.
-	
+	openHaloAction := SRRayCursorHaloAction new.
+		
 	self cursor: self class cursorSpecies new.
 	
 	self addActions: {
 		SRSetFocusAction new.
 		SRHighlightTargetsAction new.
-		SROpenHaloAction new.
+		openHaloAction.
 		SROpenMenuAction new.
 		SRGrabAction new.
 		SRSendInputAction new.
@@ -689,12 +691,13 @@ SRHand >> squeeze [
 
 {
 	#category : #testing,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+	#'squeak_changestamp' : 'phkeese 12/7/2026 15:52'
 }
 SRHand >> stickIsClaimed [
 
 	^ (self stickIsClaimedBy: #aimedObjects claim: #aimedStickClaim)
 		or: [self stickIsClaimedBy: #grabbedObjects claim: #grabbedStickClaim]
+		or: [openHaloAction active]
 ]
 
 {

@@ -48,10 +48,14 @@ SRIntenSelectCursor >> intersections [
 
 {
 	#category : #updating,
-	#'squeak_changestamp' : 'phkeese-MCPServer 11/27/2026 16:29'
+	#'squeak_changestamp' : 'phkeese 12/7/2026 16:43'
 }
 SRIntenSelectCursor >> updateActions: actionState [
-
+	
+	self disabled ifTrue: [
+		intersections := #().
+		^self
+	].
 	intersections := selector targetProximity
 		ifNil: [#()]
 		ifNotNil: [:proximity | {self intersectionAt: proximity}].

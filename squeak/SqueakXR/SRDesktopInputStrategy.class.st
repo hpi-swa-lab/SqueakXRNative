@@ -329,7 +329,7 @@ SRDesktopInputStrategy >> update: anAspect with: anObject [
 
 {
 	#category : #input,
-	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 19:08'
+	#'squeak_changestamp' : 'phkeese 12/7/2026 16:15'
 }
 SRDesktopInputStrategy >> updateHandInput: anInput [
 
@@ -340,7 +340,8 @@ SRDesktopInputStrategy >> updateHandInput: anInput [
 		updateDesktopTrigger: ((anInput isMouseButtonDown: RlMouseButton mouseButtonLeft)
 			ifTrue: [1.0] ifFalse: [0.0])
 		squeeze: (squeezing ifTrue: [1.0] ifFalse: [0.0])
-		topButton: (self world isTyping not and: [anInput isKeyDown: RlKeyboardKey keyB]).
+		topButton: (self world isTyping not and: [anInput isKeyDown: RlKeyboardKey keyB])
+		bottomButton: (self world isTyping not and: [anInput isKeyDown: RlKeyboardKey keyH]).
 	self avatar rightHand inputState wheel: (anInput mouseWheel ifNil: [0]).
 	self avatar leftHand inputState
 		updateDesktopTrigger: 0.0

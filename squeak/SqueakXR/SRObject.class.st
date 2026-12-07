@@ -2058,12 +2058,15 @@ SRObject >> wantsGrab [
 
 {
 	#category : #transforms,
-	#'squeak_changestamp' : 'phkeese 10/26/2026 11:34'
+	#'squeak_changestamp' : 'phkeese 12/7/2026 17:13'
 }
 SRObject >> wantsHalo [
 	
 	"Does this object want a Halo?"
-	^ self haloMode = SRHaloMode want
+	^ self haloMode = SRHaloMode want and: [
+		self parent ifNotNil: [:p | p allowsHalo ]
+			ifNil: [true]
+		]
 ]
 
 {

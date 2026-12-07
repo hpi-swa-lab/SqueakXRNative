@@ -139,7 +139,7 @@ SRPointRayCursor >> isDirect [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'MCPServer (jl) 11/10/2026 19:26'
+	#'squeak_changestamp' : 'phkeese 12/7/2026 16:54'
 }
 SRPointRayCursor >> step: deltaTime [ 
 
@@ -155,7 +155,7 @@ SRPointRayCursor >> step: deltaTime [
 		gizmoLine: start to: progressEnd color: Color white;
 		gizmoLine: focus to: end color: Color gray.
 	self isDirect ifFalse: [
-		self gizmoPainter gizmoWireSphere: start size: self class grabRadius * 2 color: self color].
+		self gizmoPainter gizmoWireSphere: start radius: self class grabRadius color: self color].
 	
 
 ]
@@ -191,11 +191,15 @@ SRPointRayCursor >> updateGoGo [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'MCPServer (jl) 11/10/2026 19:26'
+	#'squeak_changestamp' : 'phkeese 12/7/2026 16:44'
 }
 SRPointRayCursor >> updateIntersections [
 
 	| targets |
+	self disabled ifTrue: [
+		intersections := OrderedCollection new.
+		^self
+	].
 	targets := self targetsInWorld.
 	intersections := OrderedCollection new.
 	"Prefer objects inside the small sphere."

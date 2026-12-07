@@ -363,3 +363,12 @@ SRResizer >> wantsGrab [
 
 	^ true
 ]
+
+{
+	#category : #hierarchy,
+	#'squeak_changestamp' : 'phkeese 12/7/2026 17:02'
+}
+SRResizer >> wantsHalo [
+
+	^ false
+]
