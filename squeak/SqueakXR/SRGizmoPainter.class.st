@@ -304,11 +304,11 @@ SRGizmoPainter >> gizmoWirePlane: aSRCollisionPlane color: aColor [
 
 {
 	#category : #painting,
-	#'squeak_changestamp' : 'MCPServer (leo) 11/2/2026 17:16'
+	#'squeak_changestamp' : 'phkeese 12/7/2026 16:53'
 }
 SRGizmoPainter >> gizmoWireSphere: globalPosition radius: aNumber color: aColor [
 
-	commands add: {#wireSphere. globalPosition. aNumber. aColor}.
+	commands add: {#wireSphere. globalPosition. aNumber * 2. aColor}.
 ]
 
 {
