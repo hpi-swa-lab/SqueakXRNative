@@ -211,6 +211,18 @@ SRHandInputState >> updateDesktopTrigger: aTrigger squeeze: aSqueeze topButton: 
 ]
 
 {
+	#category : #updating,
+	#'squeak_changestamp' : 'phkeese 12/7/2026 16:16'
+}
+SRHandInputState >> updateDesktopTrigger: aTrigger squeeze: aSqueeze topButton: aBoolean bottomButton: bottom [
+
+	trigger updateValue: aTrigger.
+	squeeze updateValue: aSqueeze.
+	topButton isPressed: aBoolean.
+	bottomButton isPressed: bottom.
+]
+
+{
 	#category : #accessing,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/13/2026 15:44'
 }
