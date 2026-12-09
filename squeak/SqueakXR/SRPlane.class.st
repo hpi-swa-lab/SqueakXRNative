@@ -98,6 +98,15 @@ SRPlane >> isSolid [
 ]
 
 {
+	#category : #bounds,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:16'
+}
+SRPlane >> localBoundingPoints [
+
+	^ self class unitCubeCorners collect: [:each | Vector3 x: each x y: 0 z: each z]
+]
+
+{
 	#category : #'texture coordinates',
 	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:57'
 }

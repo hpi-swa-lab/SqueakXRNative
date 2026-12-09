@@ -5,6 +5,18 @@ Class {
 }
 
 {
+	#category : #tests,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:23'
+}
+SRPlaneTest >> testBoundingBoxIsFlat [
+
+	| plane |
+	plane := SRPlane new.
+	plane localScale: 2m @ 1m @ 3m.
+	self assert: plane boundingBoxTransform scale y = 0
+]
+
+{
 	#category : #'as yet unclassified',
 	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:38'
 }

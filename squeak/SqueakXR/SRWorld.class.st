@@ -779,7 +779,7 @@ SRWorld >> addHighlight: color [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'MCPServer (jl) 10/20/2026 18:45'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:20'
 }
 SRWorld >> adjustPreferences [
 
@@ -787,6 +787,7 @@ SRWorld >> adjustPreferences [
 	"Debug axes are installed per world, so a world started after the preference was
 	set would otherwise come up without them while the preference reads true."
 	self updateDebugAxes.
+	self updateBoundingBoxVisualizer.
 	self isXR ifTrue: [
 		"Display relativeUiScaleFactor: 1.0."
 		UIManager openToolsAttachedToMouseCursor: false.
@@ -1896,6 +1897,19 @@ SRWorld >> updateActions: deltaTime [
 			self changed: #handJointsUpdated with: self pollHandJoints]].
 	self changed: #desktopInputUpdated with: deltaTime.
 	self processKeyInput.
+]
+
+{
+	#category : #debugging,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:20'
+}
+SRWorld >> updateBoundingBoxVisualizer [
+
+	| visualizer |
+	visualizer := children detect: [:each | each isBoundingBoxVisualizer] ifNone: [nil].
+	SRBoundingBoxVisualizer showBoundingBoxes
+		ifTrue: [visualizer ifNil: [self addChild: SRBoundingBoxVisualizer new]]
+		ifFalse: [visualizer ifNotNil: [visualizer remove]]
 ]
 
 {

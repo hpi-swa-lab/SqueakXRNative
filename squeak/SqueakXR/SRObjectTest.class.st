@@ -210,6 +210,37 @@ SRObjectTest >> testAppIsTheNearestAncestorThatIsOne [
 	self assert: nil equals: plain app.
 ]
 
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:23'
+}
+SRObjectTest >> testBoundingBoxGrowsAlongTheParentRotationToEncloseChildren [
+
+	| parent child box |
+	parent := self objectAt: 0 @ 0 @ 0 rotated: (Quaternion angle: 90 axis: Vector3 up).
+	child := SRObject new.
+	child localTranslation: 2m @ 0 @ 0.
+	parent addChild: child.
+	box := parent boundingBoxTransform.
+	self assertVector: box scale closeTo: 2.1m @ 0 @ 0.
+	self assertVector: box translation closeTo: (parent globalTransform localPointToGlobal: 1m @ 0 @ 0).
+	self assertVector: (box localDirToGlobal: Vector3 right) normalized closeTo: parent right
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:16'
+}
+SRObjectTest >> testBoundingBoxOfAPlainObjectIsAPoint [
+
+	| object box |
+	object := self objectAt: 1m @ 2m @ 3m rotated: (Quaternion angle: 30 axis: Vector3 up).
+	object localScale: 2 @ 1 @ 0.5.
+	box := object boundingBoxTransform.
+	self assertVector: box scale closeTo: Vector3 zero.
+	self assertVector: box translation closeTo: object globalTranslation
+]
+
 { #category : #'tests - children' }
 SRObjectTest >> testChildrenDo [
 

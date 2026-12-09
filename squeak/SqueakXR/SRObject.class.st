@@ -30,12 +30,36 @@ Class {
 }
 
 {
+	#category : #bounds,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:14'
+}
+SRObject class >> boxTransformEnclosing: aCollectionOfPoints [
+
+	| min max |
+	min := aCollectionOfPoints inject: aCollectionOfPoints first into: [:result :each | result min: each].
+	max := aCollectionOfPoints inject: aCollectionOfPoints first into: [:result :each | result max: each].
+	^ Matrix4x4 identity
+		setScale: max - min;
+		setTranslation: (min + max) / 2;
+		yourself
+]
+
+{
 	#category : #constants,
 	#'squeak_changestamp' : 'leo-MCPServer 11/18/2026 17:35'
 }
 SRObject class >> coincidenceDistance [
 
 	^ 1cm
+]
+
+{
+	#category : #bounds,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:23'
+}
+SRObject class >> derivedBoundsGrowth [
+
+	^ Matrix4x4 withScale: (Vector3 x: 1.05 y: 1.05 z: 1.05)
 ]
 
 {
@@ -57,6 +81,17 @@ SRObject class >> selectorDefinedByBase: aSymbol [
 SRObject class >> toolIcon [
 
 	^ #srobject
+]
+
+{
+	#category : #bounds,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:14'
+}
+SRObject class >> unitCubeCorners [
+
+	| halves |
+	halves := #(-0.5 0.5).
+	^ halves gather: [:x | halves gather: [:y | halves collect: [:z | Vector3 x: x y: y z: z]]]
 ]
 
 {
@@ -195,18 +230,11 @@ SRObject >> addHalo: anInputEvent [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 10/12/2026 12:12'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:26'
 }
 SRObject >> addHighlight: color [
 
-	"Add a highlight to this object for this frame (using GizmoPainter).
-	By default, this just renders this object's collision geometry and adds highlights to its children.
-	"
-	self collisionGeometryDo: [:geom |
-		geom drawGizmoOn: self gizmoPainter colored: color ].
-	self childrenDo: [:child |
-		child addHighlight: color muchDarker
-	]
+	self gizmoPainter gizmoWireCube: self boundingBoxTransform color: color
 ]
 
 {
@@ -370,6 +398,45 @@ SRObject >> badStep [
 SRObject >> badStep: aBoolean [
 
 	badStep := aBoolean
+]
+
+{
+	#category : #bounds,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:14'
+}
+SRObject >> boundingBoxCorners [
+
+	| box |
+	box := self boundingBoxTransform.
+	^ self class unitCubeCorners collect: [:each | box localPointToGlobal: each]
+]
+
+{
+	#category : #bounds,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:23'
+}
+SRObject >> boundingBoxTransform [
+
+	| frame toFrame box |
+	frame := self boundingFrame.
+	toFrame := frame orthoNormInverse.
+	box := self class boxTransformEnclosing:
+		(self globalBoundingPoints collect: [:each | toFrame localPointToGlobal: each]).
+	^ frame composedWithLocal: (self children
+		ifEmpty: [box]
+		ifNotEmpty: [box composedWithLocal: self class derivedBoundsGrowth])
+]
+
+{
+	#category : #bounds,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:14'
+}
+SRObject >> boundingFrame [
+
+	^ Matrix4x4 identity
+		setTranslation: self globalTranslation
+		rotation: self globalRotation
+		scale: Vector3 one
 ]
 
 { #category : #events }
@@ -708,6 +775,16 @@ SRObject >> gizmoSphereLocal: localPosition [
 ]
 
 {
+	#category : #bounds,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:14'
+}
+SRObject >> globalBoundingPoints [
+
+	^ (self localBoundingPoints collect: [:each | self globalTransform localPointToGlobal: each]) ,
+		(self children gather: [:each | each boundingBoxCorners])
+]
+
+{
 	#category : #transforms,
 	#'squeak_changestamp' : 'MCPServer (leo) 11/6/2026 16:28'
 }
@@ -1009,6 +1086,15 @@ SRObject >> isAxes [
 ]
 
 {
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:20'
+}
+SRObject >> isBoundingBoxVisualizer [
+
+	^ false
+]
+
+{
 	#category : #collisions,
 	#'squeak_changestamp' : 'leo 9/29/2026 16:55'
 }
@@ -1209,6 +1295,15 @@ SRObject >> left [
 SRObject >> localAxis: aVector3 angle: aNumber [
 
 	self localRotation: (Quaternion angle: aNumber axis: aVector3)
+]
+
+{
+	#category : #bounds,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:16'
+}
+SRObject >> localBoundingPoints [
+
+	^ {Vector3 zero}
 ]
 
 { #category : #'transforms - internal' }

@@ -125,6 +125,15 @@ SRCube >> isCube [
 ]
 
 {
+	#category : #bounds,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:16'
+}
+SRCube >> localBoundingPoints [
+
+	^ self class unitCubeCorners
+]
+
+{
 	#category : #rendering,
 	#'squeak_changestamp' : 'MCPServer 9/18/2026 11:36'
 }
