@@ -230,11 +230,11 @@ SRObject >> addHalo: anInputEvent [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:26'
+	#'squeak_changestamp' : 'phkeese 12/9/2026 15:51'
 }
 SRObject >> addHighlight: color [
 
-	self gizmoPainter gizmoWireCube: self boundingBoxTransform color: color
+	self highlighter ifNotNil: [:each | each addHighlightColored: (color alpha: 0.5) to: self]
 ]
 
 {
@@ -1015,6 +1015,15 @@ SRObject >> hasParent [
 
 {
 	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:36'
+}
+SRObject >> highlighter [
+
+	^ self world ifNotNil: [:world | world highlighter]
+]
+
+{
+	#category : #accessing,
 	#'squeak_changestamp' : 'phkeese 11/4/2026 13:57'
 }
 SRObject >> ignoreCollision [
@@ -1081,15 +1090,6 @@ SRObject >> isAvatar [
 	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/20/2026 18:03'
 }
 SRObject >> isAxes [
-
-	^ false
-]
-
-{
-	#category : #testing,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:20'
-}
-SRObject >> isBoundingBoxVisualizer [
 
 	^ false
 ]

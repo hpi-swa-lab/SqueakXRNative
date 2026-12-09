@@ -130,7 +130,7 @@ SRFrame >> initialize [
 
 {
 	#category : #initializing,
-	#'squeak_changestamp' : 'MCPServer (leo) 11/2/2026 17:38'
+	#'squeak_changestamp' : 'phkeese 12/9/2026 15:53'
 }
 SRFrame >> initializeObjectLists [
 
@@ -150,6 +150,7 @@ SRFrame >> initializeObjectLists [
 			(object renderInSecondPass
 				ifTrue: [secondPassRenderedObjects]
 				ifFalse: [firstPassRenderedObjects]) add: object]].
+	"self renderHighlightsLast."
 ]
 
 { #category : #accessing }
@@ -203,6 +204,17 @@ SRFrame >> process [
 
 	self updateActions; stepObjects.
 	[self prepareFrame; renderObjects] ensure: [self completeFrame].
+]
+
+{
+	#category : #initialization,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:50'
+}
+SRFrame >> renderHighlightsLast [
+
+	self world highlighter ifNotNil: [:highlighter |
+		(firstPassRenderedObjects remove: highlighter ifAbsent: [nil])
+			ifNotNil: [firstPassRenderedObjects add: highlighter]]
 ]
 
 {

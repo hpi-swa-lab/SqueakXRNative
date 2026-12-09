@@ -99,11 +99,11 @@ SRPlane >> isSolid [
 
 {
 	#category : #bounds,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:16'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:42'
 }
 SRPlane >> localBoundingPoints [
 
-	^ self class unitCubeCorners collect: [:each | Vector3 x: each x y: 0 z: each z]
+	^ self class unitCubeCorners collect: [:each | Vector3 x: each x y: each y * 1cm z: each z]
 ]
 
 {

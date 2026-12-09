@@ -6,14 +6,15 @@ Class {
 
 {
 	#category : #tests,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:23'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:42'
 }
-SRPlaneTest >> testBoundingBoxIsFlat [
+SRPlaneTest >> testBoundingBoxIsOneCentimeterThick [
 
 	| plane |
 	plane := SRPlane new.
-	plane localScale: 2m @ 1m @ 3m.
-	self assert: plane boundingBoxTransform scale y = 0
+	plane children removeAll.
+	plane localScale: 2m @ 1 @ 3m.
+	self assert: (plane boundingBoxTransform scale y closeTo: 1cm)
 ]
 
 {

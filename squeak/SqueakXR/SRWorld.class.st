@@ -25,7 +25,8 @@ Class {
 		'visualEnvironment',
 		'worldProcess',
 		'rendererOrchestrator',
-		'avatars'
+		'avatars',
+		'highlighter'
 	],
 	#classVars : [
 		'Current',
@@ -779,7 +780,7 @@ SRWorld >> addHighlight: color [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:20'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:36'
 }
 SRWorld >> adjustPreferences [
 
@@ -787,7 +788,6 @@ SRWorld >> adjustPreferences [
 	"Debug axes are installed per world, so a world started after the preference was
 	set would otherwise come up without them while the preference reads true."
 	self updateDebugAxes.
-	self updateBoundingBoxVisualizer.
 	self isXR ifTrue: [
 		"Display relativeUiScaleFactor: 1.0."
 		UIManager openToolsAttachedToMouseCursor: false.
@@ -885,12 +885,14 @@ SRWorld >> collisionGeometry [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:47'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:36'
 }
 SRWorld >> completeFrame [
 	"Not per view: the first avatar's view would leave none for the others."
 
-	[self rendererOrchestrator endFrame] ensure: [gizmoPainter clear].
+	[self rendererOrchestrator endFrame] ensure: [
+		gizmoPainter clear.
+		highlighter ifNotNil: [highlighter clear]].
 ]
 
 {
@@ -980,6 +982,15 @@ SRWorld >> ensureAvatar: anAvatar [
 	self avatars ifNotEmpty: [^ self confirmUsingExistingAvatars].
 	self addChild: anAvatar.
 	^ true
+]
+
+{
+	#category : #initialization,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:36'
+}
+SRWorld >> ensureHighlighter [
+
+	highlighter ifNil: [highlighter := self addChild: SRHighlighter new]
 ]
 
 {
@@ -1080,6 +1091,15 @@ SRWorld >> hasHolodeckFloor [
 SRWorld >> hasRunStartScript [
 
 	^ ranStartScript == true
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:36'
+}
+SRWorld >> highlighter [
+
+	^ highlighter
 ]
 
 {
@@ -1723,7 +1743,7 @@ SRWorld >> spawnNewWorldProcess [
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:25'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:36'
 }
 SRWorld >> start [
 
@@ -1734,7 +1754,8 @@ SRWorld >> start [
 	self worldProcess: (self newWorldProcess: [
 		self rendererOrchestrator setUp.
 		SRMenuRegistry current updateRegistry.
-		self adjustPreferences;
+		self ensureHighlighter;
+			adjustPreferences;
 			initializeWorldProcess;
 			enterMorphicProject;
 			runStartScriptOnce.
@@ -1897,19 +1918,6 @@ SRWorld >> updateActions: deltaTime [
 			self changed: #handJointsUpdated with: self pollHandJoints]].
 	self changed: #desktopInputUpdated with: deltaTime.
 	self processKeyInput.
-]
-
-{
-	#category : #debugging,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/9/2026 15:20'
-}
-SRWorld >> updateBoundingBoxVisualizer [
-
-	| visualizer |
-	visualizer := children detect: [:each | each isBoundingBoxVisualizer] ifNone: [nil].
-	SRBoundingBoxVisualizer showBoundingBoxes
-		ifTrue: [visualizer ifNil: [self addChild: SRBoundingBoxVisualizer new]]
-		ifFalse: [visualizer ifNotNil: [visualizer remove]]
 ]
 
 {
