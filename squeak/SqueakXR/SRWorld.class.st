@@ -1829,7 +1829,7 @@ SRWorld >> steppedObjectsBuffer [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo 11/2/2026 15:10'
+	#'squeak_changestamp' : 'phkeese 12/9/2026 15:00'
 }
 SRWorld >> stop [
 
@@ -1838,6 +1838,11 @@ SRWorld >> stop [
 		isRunning: false;
 		allDo: #onWorldStopped.
 	pendingFrameActions := nil.
+	(Smalltalk at: #XRWorld ifAbsent: [nil]) ifNotNil: [:world |
+		self == world ifTrue: [
+			Smalltalk globals removeKey: #XRWorld
+		]
+	]
 ]
 
 {
