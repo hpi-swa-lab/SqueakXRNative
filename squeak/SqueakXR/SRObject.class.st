@@ -1751,7 +1751,7 @@ SRObject >> rotationFacingAxisThrough: aPoint [
 
 {
 	#category : #collisions,
-	#'squeak_changestamp' : 'leo 9/29/2026 16:55'
+	#'squeak_changestamp' : 'jl 12/11/2026 14:32'
 }
 SRObject >> safeCollisionGeometry [
 
@@ -1761,7 +1761,11 @@ SRObject >> safeCollisionGeometry [
 	This is counterproductive, since the fault does not lie there.
 	You can use this method to avoid fetching bad geometry from an object."
 	| geo |
-	geo := self collisionGeometry.
+	[
+		geo := self collisionGeometry.
+	] on: Error do: [:error |
+		ToolSet handleError: error.
+		^ nil].
 	^ (self isCollisionGeometryGood: geo)
 		ifTrue: [geo]
 		ifFalse: [
