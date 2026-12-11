@@ -55,11 +55,11 @@ SRSceneTreeInspector >> build [
 
 {
 	#category : #toolbuilder,
-	#'squeak_changestamp' : 'lege 10/6/2025 15:21'
+	#'squeak_changestamp' : 'leo-MCPServer 12/11/2026 15:29'
 }
 SRSceneTreeInspector >> buildButtonPanel: aBuilder [
 
-	| continueSteppingButton continueRenderingButton spacer |
+	| continueSteppingButton continueRenderingButton removeButton |
 	continueSteppingButton := aBuilder pluggableButtonSpec new
 		model: self;
 		label: 'Continue Stepping';
@@ -70,12 +70,20 @@ SRSceneTreeInspector >> buildButtonPanel: aBuilder [
 		label: 'Continue Rendering';
 		action: #continueRendering.
 	
-	spacer := aBuilder pluggableSpacerSpec new.
+	removeButton := aBuilder pluggableButtonSpec new
+		model: self;
+		label: 'Remove';
+		action: #removeSelection.
 	
 	^ aBuilder pluggablePanelSpec new
 		layout: #horizontal;
 		spacing: (-1 * RealEstateAgent scaleFactor) truncated;
-		children: {continueSteppingButton. spacer. continueRenderingButton}
+		children: {
+			continueSteppingButton.
+			aBuilder pluggableSpacerSpec new.
+			continueRenderingButton.
+			aBuilder pluggableSpacerSpec new.
+			removeButton}
 ]
 
 {
@@ -328,6 +336,22 @@ SRSceneTreeInspector >> propertiesOfCurrentSelection [
 ]
 
 {
+	#category : #toolbuilder,
+	#'squeak_changestamp' : 'leo-MCPServer 12/11/2026 15:36'
+}
+SRSceneTreeInspector >> removeSelection [
+
+	| selection |
+	self hasSelection ifFalse: [^ self].
+	selection := self currentSelection last.
+	selection world ifNotNil: [:world |
+		world addDeferredFrameMessage: [
+			selection remove.
+			self changed: #roots.
+			self restoreSelection]].
+]
+
+{
 	#category : #'as yet unclassified',
 	#'squeak_changestamp' : 'lege 8/3/2026 15:46'
 }
@@ -365,13 +389,13 @@ SRSceneTreeInspector >> roots [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'lege 8/3/2026 15:42'
+	#'squeak_changestamp' : 'leo-MCPServer 12/11/2026 15:39'
 }
 SRSceneTreeInspector >> selectionPathIsLive [
 
 	| leaf |
 	leaf := self currentSelectedPath last.
-	^ self roots anySatisfy: [:ea | leaf hasAncestor: ea]
+	^ self roots anySatisfy: [:ea | leaf = ea or: [leaf hasAncestor: ea]]
 ]
 
 {
