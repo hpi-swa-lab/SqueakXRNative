@@ -232,6 +232,16 @@ SRRendererOrchestrator >> processPendingChanges [
 ]
 
 {
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'leo-MCPServer 12/11/2026 15:51'
+}
+SRRendererOrchestrator >> releaseRenderers [
+
+	self renderers: activeRenderers copy inShutdownOrderDo: [:each | self deactivate: each].
+	self clearPendingChanges.
+]
+
+{
 	#category : #cache,
 	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:23'
 }
@@ -305,13 +315,12 @@ SRRendererOrchestrator >> setUp [
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:17'
+	#'squeak_changestamp' : 'leo-MCPServer 12/11/2026 15:51'
 }
 SRRendererOrchestrator >> shutDown [
 	"Renderers release theirs while the window, and with it the GL context, still exists."
 
-	self renderers: activeRenderers copy inShutdownOrderDo: [:each | self deactivate: each].
-	self clearPendingChanges.
+	self releaseRenderers.
 	Raylib isWindowReady ifTrue: [Raylib closeWindow].
 ]
 
