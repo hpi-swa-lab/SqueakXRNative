@@ -57,20 +57,17 @@ SRGrabAction >> prepareGrab: target [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 11/16/2026 17:02'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:43'
 }
 SRGrabAction >> run: inputState [
-
 	inputState squeeze isJustPressed ifTrue: [ | target |
-		target := self hand cursorTarget ifNil: [^true].
+		target := self hand grabCandidate ifNil: [^ true].
 		target := target grabTarget.
-		(target notNil and: [target canGrab]) ifFalse: [^true].
+		(target notNil and: [target canGrab]) ifFalse: [^ true].
 		self prepareGrab: target.
-		self startGrabbing: target
-	].
-	inputState squeeze isJustReleased ifTrue: [ self stopGrabbing ].
+		self startGrabbing: target].
+	inputState squeeze isJustReleased ifTrue: [self stopGrabbing].
 	self dragGrabbedObject.
-	
 	^ self isGrabbing not
 ]
 

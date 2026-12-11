@@ -25,7 +25,8 @@ Class {
 		'floorMarker'
 	],
 	#classVars : [
-		'ContinuousLocomotion',
+		'ContinuousLocomotionInXR',
+		'ContinuousLocomotionOnDesktop',
 		'FlySpeed',
 		'HandTracking',
 		'SmoothTurn',
@@ -40,23 +41,42 @@ Class {
 
 {
 	#category : #preferences,
-	#'squeak_changestamp' : 'MCPServer (MCPServer (MCPServer)) 10/20/2026 16:41'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
-SRAvatar class >> continuousLocomotion [
-	<preference: 'Continuous locomotion'
+SRAvatar class >> continuousLocomotionInXR [
+	<preference: 'Continuous locomotion in XR'
 		category: 'SqueakXR'
-		description: 'The left thumbstick walks instead of aiming a teleport arc that goes on release.'
+		description: 'The left thumbstick of a headset avatar walks instead of aiming a teleport arc that goes on release.'
 		type: #Boolean>
-	^ ContinuousLocomotion ifNil: [false]
+	^ ContinuousLocomotionInXR ifNil: [false]
 ]
 
 {
 	#category : #preferences,
-	#'squeak_changestamp' : 'MCPServer (MCPServer (MCPServer)) 10/20/2026 16:41'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
-SRAvatar class >> continuousLocomotion: aBoolean [
+SRAvatar class >> continuousLocomotionInXR: aBoolean [
+	ContinuousLocomotionInXR := aBoolean.
+]
 
-	ContinuousLocomotion := aBoolean.
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:30'
+}
+SRAvatar class >> continuousLocomotionOnDesktop [
+	<preference: 'Continuous locomotion on the desktop'
+		category: 'SqueakXR'
+		description: 'A desktop avatar walks instead of aiming a teleport arc that goes on release.'
+		type: #Boolean>
+	^ ContinuousLocomotionOnDesktop ifNil: [true]
+]
+
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRAvatar class >> continuousLocomotionOnDesktop: aBoolean [
+	ContinuousLocomotionOnDesktop := aBoolean.
 ]
 
 {
@@ -130,24 +150,6 @@ SRAvatar class >> inputStrategy: anInputStrategy renderer: aRenderer [
 		inputStrategy: anInputStrategy;
 		renderer: aRenderer;
 		yourself
-]
-
-{
-	#category : #preferences,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:58'
-}
-SRAvatar class >> locomotionStyle [
-
-	^ self continuousLocomotion ifTrue: [#continuous] ifFalse: [#teleport]
-]
-
-{
-	#category : #preferences,
-	#'squeak_changestamp' : 'MCPServer (MCPServer (MCPServer)) 10/20/2026 16:41'
-}
-SRAvatar class >> locomotionStyle: aSymbol [
-
-	ContinuousLocomotion := aSymbol == #continuous.
 ]
 
 {
@@ -425,6 +427,26 @@ SRAvatar >> contextMenu [
 ]
 
 {
+	#category : #locomotion,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRAvatar >> continuousLocomotion [
+	^ self isControllerDriven
+		ifTrue: [self class continuousLocomotionInXR]
+		ifFalse: [self class continuousLocomotionOnDesktop]
+]
+
+{
+	#category : #locomotion,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRAvatar >> continuousLocomotion: aBoolean [
+	self isControllerDriven
+		ifTrue: [self class continuousLocomotionInXR: aBoolean]
+		ifFalse: [self class continuousLocomotionOnDesktop: aBoolean].
+]
+
+{
 	#category : #'as yet unclassified',
 	#'squeak_changestamp' : 'leo-MCPServer 11/23/2026 16:15'
 }
@@ -660,6 +682,14 @@ SRAvatar >> locomotionEnabled: aBoolean [
 ]
 
 {
+	#category : #locomotion,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRAvatar >> locomotionStyle [
+	^ self continuousLocomotion ifTrue: [#continuous] ifFalse: [#teleport]
+]
+
+{
 	#category : #menu,
 	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 13:48'
 }
@@ -690,28 +720,32 @@ SRAvatar >> onWorldChanged: oldWorld [
 
 {
 	#category : #menus,
-	#'squeak_changestamp' : 'MCPServer (SqueakXR) 10/20/2026 10:44'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:26'
 }
 SRAvatar >> openAppMenuFor: anApp at: aPosition [
 
-	^ contextMenu := SRMenu
+	^ contextMenu := (SRMenu
 		appMenuFor: anApp
 		at: aPosition
 		facingCamera: self camera
-		in: self world
+		in: self world)
+		avatar: self;
+		yourself
 ]
 
 {
 	#category : #menu,
-	#'squeak_changestamp' : 'MCPServer 8/3/2026 13:48'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:26'
 }
 SRAvatar >> openContextMenuFor: anObject at: aPosition [
 
-	^ contextMenu := SRMenu
+	^ contextMenu := (SRMenu
 		contextMenuFor: anObject
 		at: aPosition
 		facingCamera: self camera
-		in: self world
+		in: self world)
+		avatar: self;
+		yourself
 ]
 
 {
@@ -738,14 +772,16 @@ SRAvatar >> openMenuForHand: aHand [
 
 {
 	#category : #menu,
-	#'squeak_changestamp' : 'MCPServer 8/3/2026 13:48'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:26'
 }
 SRAvatar >> openWorldMenuAt: aPosition [
 
-	^ contextMenu := SRMenu
+	^ contextMenu := (SRMenu
 		worldMenuAt: aPosition
 		facingCamera: self camera
-		in: self world
+		in: self world)
+		avatar: self;
+		yourself
 ]
 
 {
@@ -840,14 +876,14 @@ SRAvatar >> step: deltaTime [
 
 {
 	#category : #locomotion,
-	#'squeak_changestamp' : 'jl-MCPServer 11/25/2026 19:06'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 15:41'
 }
 SRAvatar >> stickMotionFor: aHand dt: dt [
 
 	| stick forward right flat |
 	self stickWalksThePlayer ifFalse: [^ nil].
 	aHand ifNil: [^ nil].
-	aHand isAimingAtStickHolder ifTrue: [^ nil].
+	aHand stickIsClaimed ifTrue: [^ nil].
 	camera ifNil: [^ nil].
 	stick := aHand inputState joystick vector.
 	(stick x = 0 and: [stick y = 0]) ifTrue: [^ nil].
@@ -863,11 +899,11 @@ SRAvatar >> stickMotionFor: aHand dt: dt [
 
 {
 	#category : #locomotion,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:58'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:27'
 }
 SRAvatar >> stickWalksThePlayer [
 
-	^ self class locomotionStyle == #continuous
+	^ self continuousLocomotion
 ]
 
 {
@@ -920,14 +956,14 @@ SRAvatar >> trackedHands [
 
 {
 	#category : #locomotion,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:58'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:26'
 }
 SRAvatar >> travellers [
 
 	| found |
 	found := OrderedCollection new.
 	self sceneRoot allDo: [:each |
-		(each travelsWithAvatar
+		((each travelsWith: self)
 			and: [(each isWithin: self) not
 			and: [found noneSatisfy: [:outer | each isWithin: outer]]])
 				ifTrue: [found add: each]].
@@ -976,13 +1012,13 @@ SRAvatar >> updateFloorMarker [
 
 {
 	#category : #locomotion,
-	#'squeak_changestamp' : 'jl-MCPServer 11/25/2026 19:06'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 15:41'
 }
 SRAvatar >> updateFlying: deltaTime [
 	"Right stick forward and back; sideways it turns, so only a mostly vertical push counts."
 	| stick |
 	rightHand ifNil: [^ self].
-	rightHand isAimingAtStickHolder ifTrue: [^ self].
+	rightHand stickIsClaimed ifTrue: [^ self].
 	stick := rightHand inputState joystick vector.
 	(stick y abs > 0.3 and: [stick y abs > stick x abs]) ifFalse: [^ self].
 	self flyBy: stick y * self class flySpeed * (deltaTime asFloat min: 0.1)
@@ -1030,12 +1066,12 @@ SRAvatar >> updateLocomotion: deltaTime [
 
 {
 	#category : #locomotion,
-	#'squeak_changestamp' : 'jl-MCPServer 11/25/2026 19:06'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 15:41'
 }
 SRAvatar >> updateSmoothTurn: deltaTime [
 	self class turnStyle == #smooth ifFalse: [^ self].
 	rightHand ifNil: [^ self].
-	rightHand isAimingAtStickHolder ifTrue: [^ self].
+	rightHand stickIsClaimed ifTrue: [^ self].
 	self turnBy: rightHand joystick horizontal * self class smoothTurnSpeed * deltaTime.
 ]
 

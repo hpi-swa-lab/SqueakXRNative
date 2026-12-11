@@ -31,6 +31,18 @@ SRMorphPanelTest >> enterNewMorphicProject [
 
 {
 	#category : #helpers,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:55'
+}
+SRMorphPanelTest >> foldedPanel [
+
+	| panel |
+	panel := SRMorphPanel new morph: (Morph new extent: 800 @ 600); yourself.
+	panel foldAt: 500 angle: 30.
+	^ panel
+]
+
+{
+	#category : #helpers,
 	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 11:13'
 }
 SRMorphPanelTest >> openTextInMorphic [
@@ -160,6 +172,20 @@ SRMorphPanelTest >> testAGrabbedPanelFollowsTheHand [
 ]
 
 {
+	#category : #'tests - folding',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:55'
+}
+SRMorphPanelTest >> testAPointOnTheFoldedPaneMapsBackToItsMorphPoint [
+
+	| panel side global |
+	panel := self foldedPanel.
+	side := panel sections last.
+	global := side globalTransform localPointToGlobal: (650 - 500 / 300 - 0.5) @ 0 @ (300 / 600 - 0.5).
+	self assert: side == (panel planeAt: global).
+	self assert: ((panel morphPointForGlobalPoint: global) dist: 650 @ 300) < 0.5.
+]
+
+{
 	#category : #tests,
 	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 19:10'
 }
@@ -269,6 +295,27 @@ SRMorphPanelTest >> testAWindowOpenedByAClickKeepsItsDistance [
 
 {
 	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 10:45'
+}
+SRMorphPanelTest >> testAWindowOpensInFrontOfThePanelWithTheKeyboardFocus [
+	| camera working window toWorking toWindow |
+	camera := avatar camera.
+	morphicWorld viewBox: (0 @ 0 extent: 800 @ 600).
+	working := self panelOf: self openWindowInMorphic.
+	working globalTransform: (Matrix4x4
+		objectLookAt: camera globalTranslation
+		from: camera globalTranslation + (camera forward * 1m) + (Vector3 right * 0.3m)
+		up: Vector3 up).
+	xrWorld keyboardFocus: working.
+	window := self openWindowInMorphic.
+	toWorking := working globalTranslation - camera globalTranslation.
+	toWindow := (self panelOf: window) globalTranslation - camera globalTranslation.
+	self assert: toWindow length < toWorking length.
+	self assert: (toWindow normalized dot: toWorking normalized) > 0.999.
+]
+
+{
+	#category : #tests,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/18/2026 19:12'
 }
 SRMorphPanelTest >> testArrowKeysReachTheMenuHoldingTheKeyboardFocus [
@@ -288,6 +335,45 @@ SRMorphPanelTest >> testArrowKeysReachTheMenuHoldingTheKeyboardFocus [
 		stamp: 0.
 	(self panelOf: window) deliverKeyboardEvent: event.
 	self assert: menu selectedItem notNil.
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 11:41'
+}
+SRMorphPanelTest >> testBalloonHelpOfAMorphOutsideAPanelGetsNoPanel [
+	| button |
+	button := SimpleButtonMorph new label: 'help'; yourself.
+	SRMorphPanel withoutAddingToWorldDo: [morphicWorld addMorph: button].
+	(NewBalloonMorph string: 'what it does' for: button)
+		balloonOwner: button;
+		popUpAt: button center forHand: morphicWorld primaryHand.
+	self deny: (self panels anySatisfy: [:each | each morph isKindOf: NewBalloonMorph]).
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 11:41'
+}
+SRMorphPanelTest >> testBalloonHelpShowsOnThePanelOfItsMorph [
+	| window button windowPanel request balloon balloonPanel |
+	window := self openWindowInMorphic.
+	button := SimpleButtonMorph new label: 'help'; setBalloonText: 'what it does'; yourself.
+	window addMorph: button.
+	button position: window center.
+	windowPanel := self panelOf: window.
+	windowPanel hoverAt: button center.
+	request := morphicWorld primaryHand valueOfProperty: #xrBalloonRequest.
+	self assert: button == request first.
+	windowPanel showBalloon: request.
+	balloon := morphicWorld submorphs detect: [:each | each isKindOf: NewBalloonMorph].
+	balloonPanel := self panelOf: balloon.
+	self
+		assert: ((balloonPanel forward - windowPanel forward) length) < 0.001;
+		assert: balloonPanel ignoreCollision;
+		assert: (balloonPanel allDescendantsSelect: [:each | each ignoreCollision not]) isEmpty.
+	windowPanel hoverAt: nil.
+	self deny: (self panels anySatisfy: [:each | each morph == balloon]).
 ]
 
 {
@@ -366,6 +452,21 @@ SRMorphPanelTest >> testEveryPanelHasItsResizers [
 ]
 
 {
+	#category : #'tests - folding',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:55'
+}
+SRMorphPanelTest >> testFoldingKeepsTheMainPaneInPlace [
+
+	| panel point global |
+	panel := SRMorphPanel new morph: (Morph new extent: 800 @ 600); yourself.
+	point := 200 @ 300.
+	global := panel globalPointForMorphPoint: point.
+	panel foldAt: 500 angle: 30.
+	self assert: 2 equals: panel sections size.
+	self assert: ((panel morphPointForGlobalPoint: global) dist: point) < 0.5.
+]
+
+{
 	#category : #tests,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/18/2026 19:12'
 }
@@ -406,6 +507,32 @@ SRMorphPanelTest >> testHoveringAnItemWithASubmenuOpensItBesideTheMenu [
 ]
 
 {
+	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 11:41'
+}
+SRMorphPanelTest >> testHoveringReachesMorphsThatTrackThePointer [
+	| window toggle holder panel |
+	window := self openWindowInMorphic.
+	holder := ValueHolder new contents: #a; yourself.
+	toggle := SWASegmentedToggle new
+		target: holder getSelector: #contents setSelector: #contents:;
+		segments: {#a -> 'Alpha'. #b -> 'Beta'};
+		yourself.
+	toggle extent: toggle width @ 30.
+	window addMorph: toggle.
+	toggle position: window center.
+	panel := self panelOf: window.
+	panel hoverAt: toggle left + toggle segmentEdges second + 10 @ toggle center y.
+	self assert: 'Beta' equals: toggle balloonText.
+	self assert: 'Beta' equals: (morphicWorld primaryHand valueOfProperty: #xrBalloonRequest) second.
+	panel hoverAt: toggle left + toggle shift + 5 @ toggle center y.
+	self assert: 'Alpha' equals: toggle balloonText.
+	self assert: 'Alpha' equals: (morphicWorld primaryHand valueOfProperty: #xrBalloonRequest) second.
+	panel hoverAt: nil.
+	self assert: nil equals: toggle balloonText.
+]
+
+{
 	#category : #'as yet unclassified',
 	#'squeak_changestamp' : 'MCPServer 8/11/2026 15:31'
 }
@@ -418,6 +545,19 @@ SRMorphPanelTest >> testMorphInPanel [
 	self deny: morph isInMorphPanel.
 	panel morph: morph.
 	self assert: morph isInMorphPanel.
+]
+
+{
+	#category : #'tests - folding',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:57'
+}
+SRMorphPanelTest >> testMorphPointsSurviveTheRoundTripOnBothSidesOfTheFold [
+
+	| panel |
+	panel := self foldedPanel.
+	{100 @ 50. 499 @ 300. 501 @ 300. 790 @ 590} do: [:point |
+		self assert: ((panel morphPointForGlobalPoint: (panel globalPointForMorphPoint: point)) dist: point) < 0.5].
+	self assert: ((panel globalPointForMorphPoint: 650 @ 300) - (panel plane globalTransform localPointToGlobal: (650 / 800 - 0.5) @ 0 @ 0)) length > 1cm.
 ]
 
 {
@@ -616,6 +756,20 @@ SRMorphPanelTest >> testTheBButtonElsewhereKeepsTheXRMenu [
 ]
 
 {
+	#category : #'tests - folding',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:55'
+}
+SRMorphPanelTest >> testTheFoldedPaneTurnsTowardTheFront [
+	"Toward the reader, the way the alignment turns the panel."
+
+	| panel side |
+	panel := self foldedPanel.
+	side := panel sections last.
+	self assert: (side localPosition dot: Vector3 forward) > 0.
+	self assert: ((side normal dot: panel plane normal) closeTo: 30 degreeCos).
+]
+
+{
 	#category : #tests,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 13:23'
 }
@@ -638,6 +792,20 @@ SRMorphPanelTest >> testTheRayFindsThePanelThroughItsPlane [
 	hand := avatar rightHand.
 	self aim: hand at: plane.
 	self assert: hand morphPanelUnderRay == panel.
+]
+
+{
+	#category : #'tests - folding',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:55'
+}
+SRMorphPanelTest >> testUnfoldingShowsTheWholePlaneAgain [
+
+	| panel |
+	panel := self foldedPanel.
+	self assert: panel plane ignoreCollision.
+	panel foldAt: nil angle: 30.
+	self assert: panel sections isEmpty.
+	self deny: panel plane ignoreCollision.
 ]
 
 {

@@ -49,17 +49,24 @@ SRPanel >> alignToCamera [
 
 {
 	#category : #aligning,
-	#'squeak_changestamp' : 'jl-MCPServer 11/25/2026 16:44'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 16:26'
 }
 SRPanel >> alignTowards: aPoint [
+	"Turns the grab target about the focus point: a resize may have moved this panel far from the target''s origin. Facing aPoint from the focus point is facing the shifted point from the middle."
 
-	| delta target |
-	delta := self globalRotation inverse * (self alignedRotationFor: aPoint).
+	| pivot delta target pivotLocal |
+	pivot := self focusPoint.
+	delta := self globalRotation inverse
+		* (self alignedRotationFor: aPoint + self globalTranslation - pivot).
 	delta a abs >= self class alignedCosine ifTrue: [^ self].
 	target := self grabTarget.
+	pivotLocal := target globalTransform globalPointToLocal: pivot.
 	self alignmentTween
 		from: target globalRotation to: target globalRotation * delta;
-		target: (MessageSend receiver: target selector: #globalRotation:);
+		target: [:rotation |
+			target globalRotation: rotation.
+			target globalTranslation: target globalTranslation
+				+ (pivot - (target globalTransform localPointToGlobal: pivotLocal))];
 		start
 ]
 
@@ -80,6 +87,16 @@ SRPanel >> alignedRotationFor: aPoint [
 }
 SRPanel >> alignmentTween [
 	^ alignmentTween ifNil: [alignmentTween := self newAlignmentTween]
+]
+
+{
+	#category : #aligning,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:37'
+}
+SRPanel >> focusPoint [
+	"Where the reader looks; the alignment turns this spot, not the middle, to face the camera."
+
+	^ self globalTranslation
 ]
 
 {

@@ -9,6 +9,16 @@ Class {
 }
 
 {
+	#category : #rendering,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:47'
+}
+SRGizmoPainter >> clear [
+
+	commands removeAll.
+	commands2D removeAll.
+]
+
+{
 	#category : #accessing,
 	#'squeak_changestamp' : 'MCPServer (leo) 11/2/2026 17:17'
 }
@@ -294,11 +304,11 @@ SRGizmoPainter >> gizmoWirePlane: aSRCollisionPlane color: aColor [
 
 {
 	#category : #painting,
-	#'squeak_changestamp' : 'MCPServer (leo) 11/2/2026 17:16'
+	#'squeak_changestamp' : 'phkeese 12/7/2026 16:53'
 }
 SRGizmoPainter >> gizmoWireSphere: globalPosition radius: aNumber color: aColor [
 
-	commands add: {#wireSphere. globalPosition. aNumber. aColor}.
+	commands add: {#wireSphere. globalPosition. aNumber * 2. aColor}.
 ]
 
 {
@@ -341,14 +351,13 @@ SRGizmoPainter >> isGizmoPainter [
 
 {
 	#category : #rendering,
-	#'squeak_changestamp' : 'MCPServer 5/11/2026 17:57'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:47'
 }
 SRGizmoPainter >> render2DOn: aSRRenderer [
 
 	commands2D do: [:command |
 		command first caseOf: {
 			[#text2D] -> [self drawText2D: command renderer: aSRRenderer]}].
-	commands2D removeAll
 ]
 
 {
@@ -362,7 +371,7 @@ SRGizmoPainter >> renderInSecondPass [
 
 {
 	#category : #rendering,
-	#'squeak_changestamp' : 'phkeese 11/12/2026 18:25'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:47'
 }
 SRGizmoPainter >> renderOn: aSRRenderer [
 
@@ -377,5 +386,4 @@ SRGizmoPainter >> renderOn: aSRRenderer [
 			[#wireCircle] -> [self drawWireCircle: command renderer: aSRRenderer].
 			[#point] -> [self drawPoint: command renderer: aSRRenderer].
 		}].
-	commands removeAll.
 ]

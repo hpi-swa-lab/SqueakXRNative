@@ -210,6 +210,15 @@ SRObject >> addHighlight: color [
 ]
 
 {
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRObject >> aimedStickClaim [
+
+	^ SRStickClaim none
+]
+
+{
 	#category : #input,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/9/2026 13:58'
 }
@@ -808,6 +817,15 @@ SRObject >> grabTarget: anObjectOrNil [
 ]
 
 {
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRObject >> grabbedStickClaim [
+
+	^ SRStickClaim none
+]
+
+{
 	#category : #accessing,
 	#'squeak_changestamp' : 'phkeese 10/1/2026 13:21'
 }
@@ -916,15 +934,6 @@ SRObject >> hasHalo [
 SRObject >> hasParent [
 
 	^ parent notNil
-]
-
-{
-	#category : #testing,
-	#'squeak_changestamp' : 'jl-MCPServer 11/25/2026 19:06'
-}
-SRObject >> holdsStick [
-	"A focused object under the ray that answers true gets the right stick: turning, walking, flying and teleport leave it alone."
-	^ false
 ]
 
 {
@@ -1453,14 +1462,14 @@ SRObject >> onWorldStopped [
 
 {
 	#category : #hierarchy,
-	#'squeak_changestamp' : 'leo 11/4/2026 19:42'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 16:21'
 }
 SRObject >> openInFront [
 
 	| camera |
 	self openInWorld.
 	camera := self world camera.
-	self translation: camera globalTranslation + camera forward * 0.75m.
+	self translation: camera globalTranslation + (camera forward * 0.75m).
 ]
 
 {
@@ -1933,11 +1942,10 @@ SRObject >> translation: aVector3 [
 ]
 
 {
-	#category : #testing,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:00'
+	#category : #'\'testing\'',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:26'
 }
-SRObject >> travelsWithAvatar [
-
+SRObject >> travelsWith: anAvatar [
 	^ false
 ]
 

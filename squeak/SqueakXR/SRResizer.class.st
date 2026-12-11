@@ -165,6 +165,21 @@ SRResizer >> handleOffset [
 ]
 
 {
+	#category : #testing,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:47'
+}
+SRResizer >> hoveringHand [
+
+	| world |
+	world := self world ifNil: [^ nil].
+	world avatarsDo: [:avatar |
+		avatar hands do: [:hand |
+			((hand grabCandidate ifNotNil: [:candidate | candidate grabTarget]) == self
+				or: [hand grabbedObject == self]) ifTrue: [^ hand]]].
+	^ nil
+]
+
+{
 	#category : #initialization,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 11:40'
 }
@@ -205,16 +220,11 @@ SRResizer >> isGrabHandle [
 
 {
 	#category : #testing,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 13:56'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:47'
 }
 SRResizer >> isHovered [
 
-	| world |
-	self isDragging ifTrue: [^ true].
-	world := self world ifNil: [^ false].
-	^ world avatars anySatisfy: [:each |
-		each hands anySatisfy: [:hand |
-			hand grabCandidate notNil and: [hand grabCandidate grabTarget == self]]]
+	^ self isDragging or: [self hoveringHand notNil]
 ]
 
 {
@@ -299,13 +309,17 @@ SRResizer >> panel: aSRMorphPanel [
 
 {
 	#category : #rendering,
-	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 11:40'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:47'
 }
 SRResizer >> renderOn: aRenderer [
 	"The cube child stays invisible so it still catches the ray without being drawn."
 
+	| color |
 	self isHovered ifFalse: [^ self].
-	aRenderer renderPlainCubeTransformed: self globalTransform withColor: (cube color alpha: 0.5).
+	color := self hoveringHand
+		ifNil: [cube color]
+		ifNotNil: [:hand | hand color].
+	aRenderer renderCubeWiresTransformed: self globalTransform withColor: color.
 ]
 
 {

@@ -78,19 +78,18 @@ SRRendererOrchestratorTest >> testAHeadsetAndADesktopUserCanStartTogether [
 ]
 
 {
-	#category : #tests,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:18'
+	#category : #'\'tests\'',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
-SRRendererOrchestratorTest >> testAHeadsetCannotJoinARunningWorld [
-
+SRRendererOrchestratorTest >> testAHeadsetJoiningIsSetUpWithItsInput [
 	| renderer |
 	self addAvatarRenderedBy: SRTestRenderer flat.
 	orchestrator setUp.
 	renderer := SRTestRenderer xr.
 	self addAvatarRenderedBy: renderer.
 	orchestrator processPendingChanges.
-	self assert: renderer events isEmpty.
-	self deny: world isXR.
+	self assert: renderer events asArray = #(#setup #startInput).
+	self assert: world isXR.
 ]
 
 {

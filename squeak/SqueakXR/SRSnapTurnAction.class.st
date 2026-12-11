@@ -23,11 +23,11 @@ SRSnapTurnAction >> initialize [
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'jl-MCPServer 11/26/2026 10:33'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 15:41'
 }
 SRSnapTurnAction >> run: inputState [
 	SRAvatar turnStyle == #smooth ifTrue: [^ true].
-	self hand isAimingAtStickHolder ifTrue: [
+	self hand stickIsClaimed ifTrue: [
 		"Disarmed, so a sideways push still held when the ray leaves the panel does not turn."
 		armed := false.
 		^ true].

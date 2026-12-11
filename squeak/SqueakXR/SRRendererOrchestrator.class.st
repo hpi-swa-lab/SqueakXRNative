@@ -184,6 +184,19 @@ SRRendererOrchestrator >> isActive: aRenderer [
 ]
 
 {
+	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRRendererOrchestrator >> join: aRenderer [
+	"A headset joins through OpenXR, which fails when no runtime is up; that must not stop the world."
+	self adoptWindowFor: aRenderer.
+	[self activate: aRenderer.
+	aRenderer startInputIn: world]
+		on: Error
+		do: [:error | Transcript showln: 'Could not start ', aRenderer printString, ': ', error messageText].
+]
+
+{
 	#category : #window,
 	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 19:06'
 }
@@ -208,16 +221,13 @@ SRRendererOrchestrator >> pollEvents [
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 19:01'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRRendererOrchestrator >> processPendingChanges [
-	"On the world process between frames, which owns the GL context. XR renderers only start with the world, see SRWorld>>initializeWorldProcess."
-
+	"On the world process between frames, which owns the GL context."
 	(pendingSetups isEmpty and: [pendingShutdowns isEmpty]) ifTrue: [^ self].
 	self renderers: pendingShutdowns inShutdownOrderDo: [:each | self deactivate: each].
-	pendingSetups do: [:each | each canStartWhileRunning ifTrue: [
-		self adoptWindowFor: each.
-		self activate: each]].
+	pendingSetups do: [:each | self join: each].
 	self clearPendingChanges.
 ]
 

@@ -5,8 +5,7 @@ Class {
 	#name : #SRPreferenceMenuTest,
 	#superclass : #TestCase,
 	#instVars : [
-		'savedTurnStyle',
-		'savedLocomotionStyle'
+		'savedTurnStyle'
 	],
 	#category : #'SqueakXR-Tests-Objects',
 	#'squeak_changestamp' : '<historical>'
@@ -23,22 +22,20 @@ SRPreferenceMenuTest >> rowNamed: aString [
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:00'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRPreferenceMenuTest >> setUp [
 	super setUp.
 
 	savedTurnStyle := SRAvatar classPool at: #SmoothTurn.
-	savedLocomotionStyle := SRAvatar classPool at: #ContinuousLocomotion.
 ]
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'MCPServer (MCPServer (MCPServer)) 10/20/2026 16:43'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRPreferenceMenuTest >> tearDown [
 	SRAvatar classPool at: #SmoothTurn put: savedTurnStyle.
-	SRAvatar classPool at: #ContinuousLocomotion put: savedLocomotionStyle.
 	super tearDown.
 ]
 
@@ -106,7 +103,7 @@ SRPreferenceMenuTest >> testThePreferenceBrowserIsOffered [
 
 {
 	#category : #tests,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:00'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRPreferenceMenuTest >> testTheStyleSymbolsFollowTheirBooleanPreferences [
 
@@ -114,10 +111,6 @@ SRPreferenceMenuTest >> testTheStyleSymbolsFollowTheirBooleanPreferences [
 	self assert: #snap equals: SRAvatar turnStyle.
 	SRAvatar smoothTurn: true.
 	self assert: #smooth equals: SRAvatar turnStyle.
-	SRAvatar continuousLocomotion: false.
-	self assert: #teleport equals: SRAvatar locomotionStyle.
-	SRAvatar continuousLocomotion: true.
-	self assert: #continuous equals: SRAvatar locomotionStyle.
 
 	SRAvatar turnStyle: #snap.
 	self deny: SRAvatar smoothTurn.

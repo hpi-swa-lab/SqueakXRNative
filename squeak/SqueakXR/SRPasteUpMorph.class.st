@@ -6,18 +6,21 @@ Class {
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'MCPServer (jl) 11/18/2026 18:56'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 11:41'
 }
 SRPasteUpMorph >> addedMorph: aMorph [
-	| world |
+	"Balloon help must not catch the ray: it would take the hover from the morph it explains."
+	| world panel |
 	world := self currentXRWorld ifNil: [^ self].
 	(SRIsAddingMorphsToWorldVariable value
 		and: [aMorph shouldBeInMorphPanel]
 		and: [aMorph isInMorphPanel not]) ifFalse: [^ self].
-	world addChild: (
-		SRMorphPanel new
-			morph: aMorph;
-			globalTransform: (self panelTransformFor: aMorph in: world)).
+	panel := SRMorphPanel new
+		morph: aMorph;
+		globalTransform: (self panelTransformFor: aMorph in: world);
+		yourself.
+	(aMorph isKindOf: NewBalloonMorph) ifTrue: [panel allDo: [:each | each ignoreCollision: true]].
+	world addChild: panel.
 ]
 
 {
@@ -102,6 +105,32 @@ SRPasteUpMorph >> morphToGrab: event [
 
 {
 	#category : #'pop-up menus',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 11:41'
+}
+SRPasteUpMorph >> panelOfBalloonOwnerOf: aMorph in: anXRWorld [
+	| owners |
+	(aMorph isKindOf: NewBalloonMorph) ifFalse: [^ nil].
+	owners := aMorph balloonOwner ifNil: [^ nil] ifNotNil: [:owner | owner withAllOwners].
+	anXRWorld allDo: [:each |
+		(each isMorphPanel and: [owners includes: each morph]) ifTrue: [^ each]].
+	^ nil
+]
+
+{
+	#category : #'pop-up menus',
+	#'squeak_changestamp' : 'jl-MCPServer 12/7/2026 12:36'
+}
+SRPasteUpMorph >> panelOfClickedMenuOf: aMorph in: anXRWorld [
+	"The panel just clicked, when the menu opens at the click in its morph: a button fires on mouse up, after the clicking hand is forgotten."
+	| focus |
+	(aMorph isKindOf: MenuMorph) ifFalse: [^ nil].
+	focus := anXRWorld keyboardFocus.
+	(focus notNil and: [focus isMorphPanel and: [focus world == anXRWorld and: [focus morph notNil]]]) ifFalse: [^ nil].
+	^ (focus morph fullBounds containsPoint: self primaryHand position) ifTrue: [focus]
+]
+
+{
+	#category : #'pop-up menus',
 	#'squeak_changestamp' : 'MCPServer (jl) 11/18/2026 18:56'
 }
 SRPasteUpMorph >> panelOfParentMenuOf: aMorph in: anXRWorld [
@@ -116,19 +145,24 @@ SRPasteUpMorph >> panelOfParentMenuOf: aMorph in: anXRWorld [
 
 {
 	#category : #'pop-up menus',
-	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 18:46'
+	#'squeak_changestamp' : 'jl-MCPServer 12/7/2026 12:36'
 }
 SRPasteUpMorph >> panelTransformFor: aMorph in: anXRWorld [
-	"A pop-up menu opens where the clicking hand is, as the XR menus do; anything
-	else, a window opened by a click included, would be in the way there."
+	"Submenus, balloon help and a menu opened by a click on a panel stay on that panel, where Squeak put them in 2D. Another pop-up menu opens where the clicking hand is, as the XR menus do. Anything else opens in front of the panel being worked in, as Morphic brings a new window to the front; without one, straight ahead."
 	| camera hand position |
 	(self panelOfParentMenuOf: aMorph in: anXRWorld) ifNotNil: [:parentPanel |
 		^ self transformFor: aMorph besideMenuIn: parentPanel].
+	(self panelOfBalloonOwnerOf: aMorph in: anXRWorld) ifNotNil: [:ownerPanel |
+		^ self transformFor: aMorph besideMenuIn: ownerPanel].
+	(self panelOfClickedMenuOf: aMorph in: anXRWorld) ifNotNil: [:clickedPanel |
+		^ self transformFor: aMorph besideMenuIn: clickedPanel].
 	camera := anXRWorld camera.
 	hand := SRClickingHandVariable value.
 	position := ((aMorph isKindOf: MenuMorph) and: [hand notNil and: [hand avatar notNil]])
 		ifTrue: [hand avatar menuPlacementPositionForHand: hand]
-		ifFalse: [camera globalTranslation + (camera forward * 1.6m)].
+		ifFalse: [
+			(self positionInFrontOfFocusedPanelIn: anXRWorld)
+				ifNil: [camera globalTranslation + (camera forward * 1.6m)]].
 	^ Matrix4x4
 		objectLookAt: camera globalTranslation
 		from: position
@@ -146,6 +180,20 @@ SRPasteUpMorph >> popUpRootOf: aMorphOrNil [
 		root := each.
 		each := each popUpOwner ifNotNil: [:item | item owner]].
 	^ root
+]
+
+{
+	#category : #'pop-up menus',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 10:44'
+}
+SRPasteUpMorph >> positionInFrontOfFocusedPanelIn: anXRWorld [
+	| focus eye toPanel |
+	focus := anXRWorld keyboardFocus.
+	(focus notNil and: [focus isMorphPanel and: [focus world == anXRWorld]]) ifFalse: [^ nil].
+	eye := anXRWorld camera globalTranslation.
+	toPanel := focus globalTranslation - eye.
+	toPanel length < 40cm ifTrue: [^ nil].
+	^ eye + (toPanel normalized * (toPanel length - 15cm))
 ]
 
 {

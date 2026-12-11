@@ -273,7 +273,7 @@ SRDesktopInputStrategy >> initialize [
 
 {
 	#category : #input,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 15:16'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:15'
 }
 SRDesktopInputStrategy >> processDesktopInput: delta [
 
@@ -292,7 +292,9 @@ SRDesktopInputStrategy >> processDesktopInput: delta [
 		self avatar toggleOutOfBody].
 
 	(input isKeyPressed: RlKeyboardKey keyF11) ifTrue: [
-		avatar renderer toggleFullscreen].
+		input isShiftDown
+			ifTrue: [self world addHeadsetUser]
+			ifFalse: [avatar renderer toggleFullscreen]].
 
 	(input isKeyPressed: RlKeyboardKey keyKbMenu) ifTrue: [
 		SRActingAvatarVariable value: avatar during: [
@@ -327,7 +329,7 @@ SRDesktopInputStrategy >> update: anAspect with: anObject [
 
 {
 	#category : #input,
-	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 19:08'
+	#'squeak_changestamp' : 'phkeese 12/8/2026 17:18'
 }
 SRDesktopInputStrategy >> updateHandInput: anInput [
 
@@ -338,7 +340,8 @@ SRDesktopInputStrategy >> updateHandInput: anInput [
 		updateDesktopTrigger: ((anInput isMouseButtonDown: RlMouseButton mouseButtonLeft)
 			ifTrue: [1.0] ifFalse: [0.0])
 		squeeze: (squeezing ifTrue: [1.0] ifFalse: [0.0])
-		topButton: (self world isTyping not and: [anInput isKeyDown: RlKeyboardKey keyB]).
+		topButton: (self world isTyping not and: [anInput isKeyDown: RlKeyboardKey keyB])
+		bottomButton: (self world isTyping not and: [anInput isKeyDown: RlKeyboardKey keyN]).
 	self avatar rightHand inputState wheel: (anInput mouseWheel ifNil: [0]).
 	self avatar leftHand inputState
 		updateDesktopTrigger: 0.0

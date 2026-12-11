@@ -24,16 +24,6 @@ SRRaylibRendererXR >> beginViewFrom: aCameraTransform [
 ]
 
 {
-	#category : #testing,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:05'
-}
-SRRaylibRendererXR >> canStartWhileRunning [
-	"OpenXR input is only set up when the world starts."
-
-	^ false
-]
-
-{
 	#category : #'render-loop',
 	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 15:15'
 }
@@ -117,6 +107,14 @@ SRRaylibRendererXR >> setup [
 SRRaylibRendererXR >> shutdown [
 
 	Raylib rlOpenXRShutdown.
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRRaylibRendererXR >> startInputIn: aWorld [
+	aWorld startXrInput.
 ]
 
 {

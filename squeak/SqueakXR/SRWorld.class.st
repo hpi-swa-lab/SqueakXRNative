@@ -49,13 +49,11 @@ Class {
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:40'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:17'
 }
 SRWorld class >> canLeaveWhileRunning: anAvatarOrNil [
-	"Only an avatar that could join a running world again may leave it."
 
-	^ anAvatarOrNil notNil and: [
-		anAvatarOrNil renderer rendersViews and: [anAvatarOrNil renderer canStartWhileRunning]]
+	^ anAvatarOrNil notNil and: [anAvatarOrNil renderer rendersViews]
 ]
 
 { #category : #'as yet unclassified' }
@@ -687,16 +685,37 @@ SRWorld class >> xrMenuAddDesktopUser: aMenu [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:40'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRWorld class >> xrMenuAddHeadsetUser: aMenu [
+	<xrMenu: #(world debug) label: 'Add Headset User (Shift+F11)' priority: 9015>
+	| world |
+	world := aMenu world.
+	world addDeferredFrameMessage: [world addHeadsetUser].
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:17'
 }
 SRWorld class >> xrMenuRemoveDesktopUser: aMenu [
 	<xrMenu: #(world debug) label: 'Remove Desktop User' priority: 9020>
 
 	| world |
 	world := aMenu world.
-	world addDeferredFrameMessage: [
-		(world avatars select: [:each | self canLeaveWhileRunning: each])
-			do: [:each | each remove]].
+	world addDeferredFrameMessage: [world removeDesktopUser].
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:17'
+}
+SRWorld class >> xrMenuRemoveHeadsetUser: aMenu [
+	<xrMenu: #(world debug) label: 'Remove Headset User' priority: 9025>
+
+	| world |
+	world := aMenu world.
+	world addDeferredFrameMessage: [world removeHeadsetUser].
 ]
 
 {
@@ -736,6 +755,16 @@ SRWorld >> addDesktopUser [
 
 
 	^ self addChild: SRAvatar desktop
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRWorld >> addHeadsetUser [
+	"Only one avatar can render to the headset, see SRRendererOrchestrator>>assertRenderable."
+	(self avatars anySatisfy: [:each | each renderer isXR]) ifTrue: [^ nil].
+	^ self addChild: SRAvatar xr
 ]
 
 {
@@ -855,11 +884,12 @@ SRWorld >> collisionGeometry [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 16:59'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:47'
 }
 SRWorld >> completeFrame [
+	"Not per view: the first avatar's view would leave none for the others."
 
-	self rendererOrchestrator endFrame.
+	[self rendererOrchestrator endFrame] ensure: [gizmoPainter clear].
 ]
 
 {
@@ -1107,18 +1137,12 @@ SRWorld >> initialize [
 
 {
 	#category : #startup,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:05'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRWorld >> initializeWorldProcess [
 	
 	self log.
-	self isXR ifTrue: [
-		self log: 'initXrInput'.
-		self initXrInput.
-		self log: 'initXrHandTracking'.
-		supportsHandTracking := SRAvatar handTracking and: [self initXrHandTracking].
-		supportsHandTracking ifTrue: [self enableHandTracking].
-		Transcript showln: 'Handtracking: ', supportsHandTracking asString].
+	self isXR ifTrue: [self startXrInput].
 	Smalltalk at: #XRWorld put: self.
 	self allDo: #onWorldStarted.
 ]
@@ -1426,6 +1450,39 @@ SRWorld >> removeAvatar: anAvatar [
 SRWorld >> removeCacheAt: aKey [
 
 	self rendererOrchestrator removeCacheAt: aKey.
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:17'
+}
+SRWorld >> removeDesktopUser [
+
+	^ self removeUserSuchThat: [:each | each renderer isXR not]
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:17'
+}
+SRWorld >> removeHeadsetUser [
+
+	^ self removeUserSuchThat: [:each | each renderer isXR]
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:17'
+}
+SRWorld >> removeUserSuchThat: aBlock [
+	"Answers the avatar that left, or nil. The last avatar with a view stays, the world would have nothing left to render to."
+
+	| viewing leaving |
+	viewing := self avatars select: [:each | self class canLeaveWhileRunning: each].
+	viewing size > 1 ifFalse: [^ nil].
+	leaving := viewing detect: aBlock ifNone: [^ nil].
+	leaving remove.
+	^ leaving
 ]
 
 {
@@ -1749,6 +1806,19 @@ SRWorld >> startXRWithDesktopUser [
 ]
 
 {
+	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRWorld >> startXrInput [
+	self log: 'initXrInput'.
+	self initXrInput.
+	self log: 'initXrHandTracking'.
+	supportsHandTracking := SRAvatar handTracking and: [self initXrHandTracking].
+	supportsHandTracking ifTrue: [self enableHandTracking].
+	Transcript showln: 'Handtracking: ', supportsHandTracking asString.
+]
+
+{
 	#category : #'frame buffers',
 	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:00'
 }
@@ -1759,7 +1829,7 @@ SRWorld >> steppedObjectsBuffer [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo 11/2/2026 15:10'
+	#'squeak_changestamp' : 'phkeese 12/9/2026 15:00'
 }
 SRWorld >> stop [
 
@@ -1768,6 +1838,11 @@ SRWorld >> stop [
 		isRunning: false;
 		allDo: #onWorldStopped.
 	pendingFrameActions := nil.
+	(Smalltalk at: #XRWorld ifAbsent: [nil]) ifNotNil: [:world |
+		self == world ifTrue: [
+			Smalltalk globals removeKey: #XRWorld
+		]
+	]
 ]
 
 {
