@@ -734,15 +734,6 @@ SRWorld >> actingAvatar [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/14/2026 16:16'
-}
-SRWorld >> actingOrFirstAvatar [
-
-	^ self actingAvatar ifNil: [self avatars first]
-]
-
-{
-	#category : #accessing,
 	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:53'
 }
 SRWorld >> addAvatar: anAvatar [
@@ -857,12 +848,12 @@ SRWorld >> cacheAt: aKey ifAbsentPut: aBlock [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/14/2026 16:16'
+	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 19:10'
 }
 SRWorld >> camera [
 	"TODO: add a render time hook for fetching the correct transform."
 
-	^ self actingOrFirstAvatar camera
+	^ (self actingAvatar ifNil: [self avatars first]) camera
 ]
 
 {
@@ -942,6 +933,15 @@ SRWorld >> debugAxesTargets [
 SRWorld >> debugHUD [
 
 	^ self allDescendantsDetect: [:obj | obj isDebugHUD] ifNone: [nil]
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 17:49'
+}
+SRWorld >> defaultAvatar [
+
+	^ self avatars first
 ]
 
 {
@@ -1122,7 +1122,7 @@ SRWorld >> initXrInput [
 
 {
 	#category : #initializing,
-	#'squeak_changestamp' : 'phkeese 12/14/2026 12:50'
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:53'
 }
 SRWorld >> initialize [
 
@@ -1137,6 +1137,7 @@ SRWorld >> initialize [
 	self addChild: gizmoPainter.
 	haloState := SRHaloState new.
 	self addChild: haloState.
+	self haloMode: SRHaloMode ignore.
 	
 	cameraTransform := RlTransform new.
 	visualEnvironment := SRVisualEnvironment new.
@@ -1956,15 +1957,6 @@ SRWorld >> visualEnvironment [
 SRWorld >> visualEnvironment: aVisualEnvironment [
 
 	visualEnvironment := aVisualEnvironment.
-]
-
-{
-	#category : #cache,
-	#'squeak_changestamp' : 'phkeese 12/14/2026 12:55'
-}
-SRWorld >> wantsHalo [ 
-
-	^ false
 ]
 
 {
