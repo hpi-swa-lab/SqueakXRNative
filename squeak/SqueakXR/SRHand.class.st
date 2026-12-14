@@ -24,6 +24,7 @@ Class {
 	#classVars : [
 		'CursorSpecies',
 		'EndRate',
+		'RunLocomotionLast',
 		'SharedTool',
 		'ShowInputDebug',
 		'StartRate',
@@ -63,13 +64,13 @@ SRHand class >> cursorSpecies: aClassOrName [
 
 {
 	#category : #'instance creation',
-	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 15:32'
+	#'squeak_changestamp' : 'phkeese 12/14/2026 15:02'
 }
 SRHand class >> left [
 
 	^ self new
 		handIndex: self leftIndex;
-		addFirstAction: SRTeleportAction new;
+		perform: (self runLocomotionLast ifTrue: [#addAction:] ifFalse: [#addFirstAction:]) with: SRTeleportAction new;
 		yourself
 ]
 
@@ -109,13 +110,13 @@ SRHand class >> remapGrabDistance: aNumber [
 
 {
 	#category : #'instance creation',
-	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 15:32'
+	#'squeak_changestamp' : 'phkeese 12/14/2026 15:02'
 }
 SRHand class >> right [
 
 	^ self new
 		handIndex: self rightIndex;
-		addFirstAction: SRSnapTurnAction new;
+		perform: (self runLocomotionLast ifTrue: [#addAction:] ifFalse: [#addFirstAction:]) with: SRSnapTurnAction new;
 		yourself
 ]
 
@@ -131,6 +132,30 @@ SRHand class >> rightIndex [
 }
 SRHand class >> rightRayColor [
 	^ Color r: 1.0 g: 0.5 b: 0.5
+]
+
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese 12/14/2026 14:59'
+}
+SRHand class >> runLocomotionLast [
+	<preference: 'Run locomotion actions last'
+		category: 'SqueakXR'
+		description: 'WORKAROUND: Places the locomotion actions last in the actions list to allow other actions to preempt them when processing.'
+		type: #Boolean>
+	
+	"This is a temporary workaround until the new input system is implemented."
+	self flag: #workaround.
+	^ (RunLocomotionLast ifNotNil: [RunLocomotionLast]) ifNil: [false]
+]
+
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese 12/14/2026 14:59'
+}
+SRHand class >> runLocomotionLast: aBool [
+	
+	RunLocomotionLast := aBool
 ]
 
 {
