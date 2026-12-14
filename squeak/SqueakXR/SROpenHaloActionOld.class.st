@@ -89,7 +89,7 @@ SROpenHaloActionOld >> idleState: inputState [
 ]
 
 {
-	#category : #'as yet unclassified',
+	#category : #'initialize-release',
 	#'squeak_changestamp' : 'phkeese 10/27/2026 14:19'
 }
 SROpenHaloActionOld >> initialize [ 
@@ -160,7 +160,7 @@ SROpenHaloActionOld >> openingState: inputState [
 ]
 
 {
-	#category : #'as yet unclassified',
+	#category : #actions,
 	#'squeak_changestamp' : 'phkeese 10/26/2026 16:06'
 }
 SROpenHaloActionOld >> run: inputState [ 

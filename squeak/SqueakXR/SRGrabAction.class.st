@@ -56,7 +56,7 @@ SRGrabAction >> prepareGrab: target [
 ]
 
 {
-	#category : #'as yet unclassified',
+	#category : #actions,
 	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:43'
 }
 SRGrabAction >> run: inputState [
