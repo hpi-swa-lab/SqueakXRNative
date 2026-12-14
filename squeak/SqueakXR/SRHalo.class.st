@@ -249,12 +249,12 @@ SRHalo >> moveToLineOfSight: deltaTime [
 
 {
 	#category : #'pop up',
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 13:56'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/14/2026 16:16'
 }
 SRHalo >> popUpFor: anSRObject [
 
 	| hand point |
-	hand := anSRObject world actingAvatar rightHand.
+	hand := anSRObject world actingOrFirstAvatar rightHand.
 	point := anSRObject globalTranslation.
 	^ self popUpFor: anSRObject hand: hand point: point
 ]

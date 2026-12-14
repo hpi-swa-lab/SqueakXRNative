@@ -730,6 +730,15 @@ SRWorld >> actingAvatar [
 
 {
 	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/14/2026 16:16'
+}
+SRWorld >> actingOrFirstAvatar [
+
+	^ self actingAvatar ifNil: [self avatars first]
+]
+
+{
+	#category : #accessing,
 	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:53'
 }
 SRWorld >> addAvatar: anAvatar [
@@ -844,12 +853,12 @@ SRWorld >> cacheAt: aKey ifAbsentPut: aBlock [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 19:10'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/14/2026 16:16'
 }
 SRWorld >> camera [
 	"TODO: add a render time hook for fetching the correct transform."
 
-	^ (self actingAvatar ifNil: [self avatars first]) camera
+	^ self actingOrFirstAvatar camera
 ]
 
 {
