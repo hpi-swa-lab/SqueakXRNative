@@ -9,7 +9,6 @@ Class {
 		'globalTransform',
 		'grabTarget',
 		'grabber',
-		'haloMode',
 		'ignoreCollision',
 		'isRendering',
 		'isStepping',
@@ -290,15 +289,13 @@ SRObject >> allDo: aBlock [
 ]
 
 {
-	#category : #transforms,
-	#'squeak_changestamp' : 'phkeese 10/9/2026 14:14'
+	#category : #gizmos,
+	#'squeak_changestamp' : 'phkeese 12/14/2026 15:32'
 }
-SRObject >> allowsHalo [
-	
-	"Can my children have a halo?"
-	self haloMode = SRHaloMode forbid ifTrue: [ ^ false ].
-	
-	^ self parent ifNil: [true] ifNotNil: [:p | p allowsHalo]
+SRObject >> allowsHaloForChild: anSRObject [ 
+
+	"Do I allow my child to have a halo opened on it?"
+	^ true
 ]
 
 {
@@ -602,29 +599,6 @@ SRObject >> faceCamera [
 ]
 
 {
-	#category : #'*SqueakXR-core',
-	#'squeak_changestamp' : 'phkeese 10/9/2026 14:41'
-}
-SRObject >> findHaloTarget [
-
-	"Find a suitable halo target along the path to the top node.
-	Suitable nodes are ones that want a Halo and are not part of a subtree which disallows them."
-	| here target |
-	target := nil.
-	here := self.
-	[ here isNil ] whileFalse: [
-		"No halo allowed in this subtree!"
-		here allowsHalo ifFalse: [ ^ nil ].
-		here hasHalo ifTrue: [ ^ target ].
-		here wantsHalo ifTrue: [ target := here ].
-		here := here parent.
-	].
-	^ target
-	
-	
-]
-
-{
 	#category : #directions,
 	#'squeak_changestamp' : 'lege 11/3/2025 18:03'
 }
@@ -835,32 +809,6 @@ SRObject >> grabbingHand [
 ]
 
 {
-	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese 10/9/2026 14:06'
-}
-SRObject >> haloMode [
-	^ haloMode
-]
-
-{
-	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese 10/9/2026 14:06'
-}
-SRObject >> haloMode: anObject [
-	haloMode := anObject
-]
-
-{
-	#category : #halo,
-	#'squeak_changestamp' : 'phkeese 10/5/2026 17:56'
-}
-SRObject >> haloSpec [
-
-	"Return an SRHaloSpec if I want a Halo and nothing otherwise."
-	^ SRHaloSpec new
-]
-
-{
 	#category : #gizmos,
 	#'squeak_changestamp' : 'phkeese 9/24/2026 13:08'
 }
@@ -954,7 +902,7 @@ SRObject >> ignoreCollision: anObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'leo 11/6/2026 15:19'
+	#'squeak_changestamp' : 'phkeese 12/14/2026 15:29'
 }
 SRObject >> initialize [
 
@@ -966,7 +914,6 @@ SRObject >> initialize [
 	badRender := false.
 	"By default, objects with collision handle all inputs on that collision themselves."
 	cursorMode := SRCursorMode stop.
-	haloMode := SRHaloMode want.
 	ignoreCollision := false.
 	
 	visible := true.
@@ -1751,7 +1698,7 @@ SRObject >> rotationFacingAxisThrough: aPoint [
 
 {
 	#category : #collisions,
-	#'squeak_changestamp' : 'leo 9/29/2026 16:55'
+	#'squeak_changestamp' : 'jl 12/11/2026 14:32'
 }
 SRObject >> safeCollisionGeometry [
 
@@ -1761,7 +1708,11 @@ SRObject >> safeCollisionGeometry [
 	This is counterproductive, since the fault does not lie there.
 	You can use this method to avoid fetching bad geometry from an object."
 	| geo |
-	geo := self collisionGeometry.
+	[
+		geo := self collisionGeometry.
+	] on: Error do: [:error |
+		ToolSet handleError: error.
+		^ nil].
 	^ (self isCollisionGeometryGood: geo)
 		ifTrue: [geo]
 		ifFalse: [
@@ -2058,12 +2009,12 @@ SRObject >> wantsGrab [
 
 {
 	#category : #transforms,
-	#'squeak_changestamp' : 'phkeese 10/26/2026 11:34'
+	#'squeak_changestamp' : 'phkeese 12/14/2026 12:49'
 }
 SRObject >> wantsHalo [
 	
 	"Does this object want a Halo?"
-	^ self haloMode = SRHaloMode want
+	^ true
 ]
 
 {

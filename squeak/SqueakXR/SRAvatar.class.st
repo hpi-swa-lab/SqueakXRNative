@@ -548,7 +548,7 @@ SRAvatar >> headMarkerColor [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:58'
+	#'squeak_changestamp' : 'phkeese 12/14/2026 12:50'
 }
 SRAvatar >> initialize [
 
@@ -559,7 +559,6 @@ SRAvatar >> initialize [
 	camera := SRAvatarCamera new.
 	renderer := SRNullRenderer new.
 
-	self haloMode: SRHaloMode forbid.
 	self addChildren: {leftHand. rightHand. camera}.
 	camera
 		addChild: SRSkyBox new;
