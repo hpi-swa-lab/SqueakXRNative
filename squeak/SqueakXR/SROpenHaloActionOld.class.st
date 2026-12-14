@@ -1,5 +1,5 @@
 Class {
-	#name : #SROpenHaloAction,
+	#name : #SROpenHaloActionOld,
 	#superclass : #SRGrabAction,
 	#instVars : [
 		'state',
@@ -15,7 +15,7 @@ Class {
 	#category : #'as yet unclassified',
 	#'squeak_changestamp' : 'SqueakXR 10/28/2026 14:59'
 }
-SROpenHaloAction class >> limboTimeout [ 
+SROpenHaloActionOld class >> limboTimeout [ 
 
 	^0.2 "seconds"
 ]
@@ -24,7 +24,7 @@ SROpenHaloAction class >> limboTimeout [
 	#category : #states,
 	#'squeak_changestamp' : 'phkeese 10/27/2026 14:29'
 }
-SROpenHaloAction >> closingState: inputState [ 
+SROpenHaloActionOld >> closingState: inputState [ 
 
 	inputState bottomButton isJustReleased ifTrue: [
 		self hand haloState closeHalo.
@@ -37,7 +37,7 @@ SROpenHaloAction >> closingState: inputState [
 	#category : #states,
 	#'squeak_changestamp' : 'phkeese 10/27/2026 14:32'
 }
-SROpenHaloAction >> grabProgress [ 
+SROpenHaloActionOld >> grabProgress [ 
 
 	^self timeInLimbo / self class limboTimeout
 ]
@@ -46,7 +46,7 @@ SROpenHaloAction >> grabProgress [
 	#category : #states,
 	#'squeak_changestamp' : 'phkeese 10/27/2026 14:54'
 }
-SROpenHaloAction >> grabbingState: inputState [ 
+SROpenHaloActionOld >> grabbingState: inputState [ 
 
 	inputState bottomButton isJustReleased ifTrue: [
 		self stopGrabbing.
@@ -63,7 +63,7 @@ SROpenHaloAction >> grabbingState: inputState [
 	#category : #states,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 11:25'
 }
-SROpenHaloAction >> idleState: inputState [ 
+SROpenHaloActionOld >> idleState: inputState [ 
 
 	inputState bottomButton isJustPressed ifFalse: [^true].
 	limboTarget := self hand cursorTarget.
@@ -92,7 +92,7 @@ SROpenHaloAction >> idleState: inputState [
 	#category : #'as yet unclassified',
 	#'squeak_changestamp' : 'phkeese 10/27/2026 14:19'
 }
-SROpenHaloAction >> initialize [ 
+SROpenHaloActionOld >> initialize [ 
 
 	super initialize.
 	state := #idleState:.
@@ -102,7 +102,7 @@ SROpenHaloAction >> initialize [
 	#category : #states,
 	#'squeak_changestamp' : 'phkeese 10/27/2026 14:55'
 }
-SROpenHaloAction >> limboState: inputState [ 
+SROpenHaloActionOld >> limboState: inputState [ 
 
 	inputState bottomButton isJustReleased ifTrue: [
 		self openHalo.
@@ -129,7 +129,7 @@ SROpenHaloAction >> limboState: inputState [
 	#category : #states,
 	#'squeak_changestamp' : 'phkeese 12/14/2026 12:50'
 }
-SROpenHaloAction >> openHalo [ 
+SROpenHaloActionOld >> openHalo [ 
 
 	| target |
 	target := SRHalo findHaloTargetStartingAt: limboTarget.
@@ -151,7 +151,7 @@ SROpenHaloAction >> openHalo [
 	#category : #states,
 	#'squeak_changestamp' : 'phkeese 10/27/2026 14:46'
 }
-SROpenHaloAction >> openingState: inputState [ 
+SROpenHaloActionOld >> openingState: inputState [ 
 
 	inputState bottomButton isJustReleased ifFalse: [^false].
 	self shouldGrab ifFalse: [self openHalo].
@@ -163,7 +163,7 @@ SROpenHaloAction >> openingState: inputState [
 	#category : #'as yet unclassified',
 	#'squeak_changestamp' : 'phkeese 10/26/2026 16:06'
 }
-SROpenHaloAction >> run: inputState [ 
+SROpenHaloActionOld >> run: inputState [ 
 
 	^self perform: state with: inputState
 ]
@@ -172,7 +172,7 @@ SROpenHaloAction >> run: inputState [
 	#category : #'as yet unclassified',
 	#'squeak_changestamp' : 'phkeese 10/27/2026 14:30'
 }
-SROpenHaloAction >> shouldGrab [ 
+SROpenHaloActionOld >> shouldGrab [ 
 
 	^self timeInLimbo >= self class limboTimeout
 ]
@@ -181,7 +181,7 @@ SROpenHaloAction >> shouldGrab [
 	#category : #'as yet unclassified',
 	#'squeak_changestamp' : 'phkeese 10/27/2026 14:32'
 }
-SROpenHaloAction >> timeInLimbo [ 
+SROpenHaloActionOld >> timeInLimbo [ 
 
 	^(limboTime to: Time now) duration asMilliSeconds / 1000
 ]
