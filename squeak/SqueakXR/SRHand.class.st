@@ -514,7 +514,7 @@ SRHand >> highlightSelectedObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'phkeese 12/2/2026 15:55'
+	#'squeak_changestamp' : 'phkeese 12/14/2026 16:58'
 }
 SRHand >> initialize [
 
@@ -528,7 +528,7 @@ SRHand >> initialize [
 	self addActions: {
 		SRSetFocusAction new.
 		SRHighlightTargetsAction new.
-		SROpenHaloAction new.
+		SROpenHaloOnCursorTargetAction new.
 		SROpenMenuAction new.
 		SRGrabAction new.
 		SRSendInputAction new.
