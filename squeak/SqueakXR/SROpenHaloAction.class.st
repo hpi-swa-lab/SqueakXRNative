@@ -13,24 +13,6 @@ Class {
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 10/26/2026 11:29'
-}
-SROpenHaloAction class >> findHaloTarget: start [
-
-	| target here |
-	here := start.
-	target := nil.
-	[ here ] whileNotNil: [
-		here allowsHalo ifFalse: [^nil].
-		here hasHalo ifTrue: [^target].
-		here wantsHalo ifTrue: [target := here].
-		here := here parent.
-	].
-	^ target
-]
-
-{
-	#category : #'as yet unclassified',
 	#'squeak_changestamp' : 'SqueakXR 10/28/2026 14:59'
 }
 SROpenHaloAction class >> limboTimeout [ 
@@ -145,12 +127,12 @@ SROpenHaloAction >> limboState: inputState [
 
 {
 	#category : #states,
-	#'squeak_changestamp' : 'phkeese 11/4/2026 18:05'
+	#'squeak_changestamp' : 'phkeese 12/14/2026 12:50'
 }
 SROpenHaloAction >> openHalo [ 
 
 	| target |
-	target := self class findHaloTarget: limboTarget.
+	target := SRHalo findHaloTargetStartingAt: limboTarget.
 	target ifNotNil: [ 
 			Transcript showln: 'Opening halo on ', (target ancestorChain collect: [:node | node name]) reverse.
 			target addHalo: (SRInputEventButton new

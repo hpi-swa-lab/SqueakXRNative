@@ -1109,7 +1109,7 @@ SRWorld >> initXrInput [
 
 {
 	#category : #initializing,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:53'
+	#'squeak_changestamp' : 'phkeese 12/14/2026 12:50'
 }
 SRWorld >> initialize [
 
@@ -1124,7 +1124,6 @@ SRWorld >> initialize [
 	self addChild: gizmoPainter.
 	haloState := SRHaloState new.
 	self addChild: haloState.
-	self haloMode: SRHaloMode ignore.
 	
 	cameraTransform := RlTransform new.
 	visualEnvironment := SRVisualEnvironment new.
@@ -1935,6 +1934,15 @@ SRWorld >> visualEnvironment [
 SRWorld >> visualEnvironment: aVisualEnvironment [
 
 	visualEnvironment := aVisualEnvironment.
+]
+
+{
+	#category : #cache,
+	#'squeak_changestamp' : 'phkeese 12/14/2026 12:55'
+}
+SRWorld >> wantsHalo [ 
+
+	^ false
 ]
 
 {
