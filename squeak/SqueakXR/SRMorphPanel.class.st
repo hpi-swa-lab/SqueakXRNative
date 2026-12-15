@@ -283,30 +283,6 @@ SRMorphPanel >> foldAt: aMorphX angle: degrees [
 ]
 
 {
-	#category : #folding,
-	#'squeak_changestamp' : 'jl-MCPServer 12/11/2026 15:20'
-}
-SRMorphPanel >> foldLeftAt: leftX angle: leftDegrees rightAt: rightX angle: rightDegrees [
-	"Between leftX and rightX stays in the plane; the parts outside turn about them toward the front. A nil edge leaves that side in the plane."
-	| left right spans sections |
-	morph ifNil: [^ self unfold].
-	left := leftX ifNil: [0] ifNotNil: [:x | (x - morph left / morph width) max: 0].
-	right := rightX ifNil: [1] ifNotNil: [:x | (x - morph left / morph width) min: 1].
-	(left >= right or: [left <= 0 and: [right >= 1]]) ifTrue: [^ self unfold].
-	spans := OrderedCollection new.
-	left > 0 ifTrue: [spans add: {0. left. left. -1. leftDegrees}].
-	spans add: {left. right. left. 1. 0}.
-	right < 1 ifTrue: [spans add: {right. 1. right. 1. rightDegrees}].
-	self sections size = spans size ifFalse: [
-		self sections do: [:each | each remove].
-		spans size timesRepeat: [self newSection]].
-	sections := self sections.
-	spans withIndexDo: [:span :i |
-		self turnSection: (sections at: i) from: span first to: span second hinge: span third outward: (span at: 4) degrees: (span at: 5)].
-	plane showsTexture: false; ignoreCollision: true.
-]
-
-{
 	#category : #geometry,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 13:51'
 }
@@ -745,7 +721,7 @@ SRMorphPanel >> onButtonPress: anEvent [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 12:49'
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 18:35'
 }
 SRMorphPanel >> onButtonRelease: anEvent [
 	| point |
@@ -753,7 +729,7 @@ SRMorphPanel >> onButtonRelease: anEvent [
 	anEvent button == #trigger ifFalse: [^ self].
 	point := self getClickPoint: anEvent.
 	Project current addDeferredUIMessage: [
-		SRClickingHandVariable value: anEvent hand during: [
+		self whileClickedBy: anEvent hand at: point do: [
 			self mouseUpAt: point]].
 	anEvent handled: true.
 ]
@@ -820,7 +796,7 @@ SRMorphPanel >> onWorldChanged: oldWorld [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 11:17'
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 18:35'
 }
 SRMorphPanel >> performClick: anInputEvent at: aPoint [
 	| button |
@@ -831,7 +807,7 @@ SRMorphPanel >> performClick: anInputEvent at: aPoint [
 	self world keyboardFocus: self.
 	self morph isSystemWindow ifTrue: [self morph beKeyWindow].
 	Project current addDeferredUIMessage: [
-		SRClickingHandVariable value: anInputEvent hand during: [
+		self whileClickedBy: anInputEvent hand at: aPoint do: [
 			self mouseDownAt: aPoint button: button]].
 	lastClickPosition := aPoint.
 	anInputEvent handled: true.
@@ -1008,13 +984,13 @@ SRMorphPanel >> resizers [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 12:55'
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 18:35'
 }
 SRMorphPanel >> rightClickAt: aVector by: aHand [
 	| point |
 	point := self morphPointForGlobalPoint: aVector.
 	Project current addDeferredUIMessage: [
-		SRClickingHandVariable value: aHand during: [
+		self whileClickedBy: aHand at: point do: [
 			self
 				mouseDownAt: point button: MouseButtonEvent yellowButton;
 				mouseUpAt: point]].
@@ -1068,28 +1044,6 @@ SRMorphPanel >> snapResizers [
 
 {
 	#category : #folding,
-	#'squeak_changestamp' : 'jl-MCPServer 12/11/2026 15:20'
-}
-SRMorphPanel >> turnSection: aSection from: aStart to: anEnd hinge: aHinge outward: aSign degrees: degrees [
-	"aSection shows the texture from aStart to anEnd (fractions of the width) and turns about aHinge, degrees toward the front, as #foldAt:angle: turns its side."
-	| width right up outward turn hinge |
-	width := plane scale x.
-	right := plane localRotation rotateVector: 1 @ 0 @ 0.
-	up := plane localRotation rotateVector: 0 @ 0 @ 1.
-	outward := right * aSign.
-	turn := Quaternion angle: degrees axis: up.
-	((turn rotateVector: outward) dot: Vector3 forward) < 0 ifTrue: [
-		turn := Quaternion angle: degrees negated axis: up].
-	hinge := plane localPosition + (right * (width * (aHinge - 0.5))).
-	aSection
-		texcoords: (aStart @ 0 corner: anEnd @ 1);
-		localRotation: plane localRotation * turn;
-		scale: (width * (anEnd - aStart)) @ 1 @ plane scale z;
-		localPosition: hinge + ((turn rotateVector: outward) * (width * (anEnd - aStart) / 2)).
-]
-
-{
-	#category : #folding,
 	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:54'
 }
 SRMorphPanel >> unfold [
@@ -1117,4 +1071,15 @@ SRMorphPanel >> updatePlaneSize [
 	| ppm |
 	ppm := self pixelsPerMeter.
 	plane scale: (self morph width / ppm) @ 1 @ (self morph height / ppm).
+]
+
+{
+	#category : #events,
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 18:35'
+}
+SRMorphPanel >> whileClickedBy: aHand at: aPoint do: aBlock [
+
+	^ SRClickingHandVariable value: aHand during: [
+		SRClickedPanelVariable value: self during: [
+			SRClickPointVariable value: aPoint during: aBlock]]
 ]
