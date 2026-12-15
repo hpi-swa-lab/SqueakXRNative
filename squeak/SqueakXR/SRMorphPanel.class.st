@@ -10,7 +10,8 @@ Class {
 		'resizers',
 		'hoveredMorphs',
 		'lastHoverPoint',
-		'pressedButton'
+		'pressedButton',
+		'pressingHand'
 	],
 	#classVars : [
 		'Mesh',
@@ -203,6 +204,14 @@ SRMorphPanel >> aimedStickClaim [
 
 {
 	#category : #events,
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 17:47'
+}
+SRMorphPanel >> beginPressBy: aHand [
+	pressingHand := aHand.
+]
+
+{
+	#category : #events,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/18/2026 19:12'
 }
 SRMorphPanel >> deliverKeyboardEvent: anEvent [
@@ -279,6 +288,30 @@ SRMorphPanel >> foldAt: aMorphX angle: degrees [
 		localRotation: plane localRotation * turn;
 		scale: (width * (1 - fraction)) @ 1 @ height;
 		localPosition: hinge + ((turn rotateVector: right) * (width * (1 - fraction) / 2)).
+	plane showsTexture: false; ignoreCollision: true.
+]
+
+{
+	#category : #folding,
+	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
+}
+SRMorphPanel >> foldLeftAt: leftX angle: leftDegrees rightAt: rightX angle: rightDegrees [
+	"Between leftX and rightX stays in the plane; the parts outside turn about them toward the front. A nil edge leaves that side in the plane."
+	| left right spans sections |
+	morph ifNil: [^ self unfold].
+	left := leftX ifNil: [0] ifNotNil: [:x | (x - morph left / morph width) max: 0].
+	right := rightX ifNil: [1] ifNotNil: [:x | (x - morph left / morph width) min: 1].
+	(left >= right or: [left <= 0 and: [right >= 1]]) ifTrue: [^ self unfold].
+	spans := OrderedCollection new.
+	left > 0 ifTrue: [spans add: {0. left. left. -1. leftDegrees}].
+	spans add: {left. right. left. 1. 0}.
+	right < 1 ifTrue: [spans add: {right. 1. right. 1. rightDegrees}].
+	self sections size = spans size ifFalse: [
+		self sections do: [:each | each remove].
+		spans size timesRepeat: [self newSection]].
+	sections := self sections.
+	spans withIndexDo: [:span :i |
+		self turnSection: (sections at: i) from: span first to: span second hinge: span third outward: (span at: 4) degrees: (span at: 5)].
 	plane showsTexture: false; ignoreCollision: true.
 ]
 
@@ -482,6 +515,15 @@ SRMorphPanel >> initialize [
 SRMorphPanel >> isMorphPanel [
 
 	^ true
+]
+
+{
+	#category : #events,
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 17:47'
+}
+SRMorphPanel >> isOtherHand: anInputEvent [
+	"The hand that pressed owns the panel until its release; the other hand's ray would otherwise drag and release in its place."
+	^ pressingHand notNil and: [pressingHand ~~ anInputEvent hand]
 ]
 
 {
@@ -721,12 +763,14 @@ SRMorphPanel >> onButtonPress: anEvent [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 18:35'
+	#'squeak_changestamp' : 'jl 12/15/2026 10:52'
 }
 SRMorphPanel >> onButtonRelease: anEvent [
 	| point |
-	self morph ifNil: [^ self].
 	anEvent button == #trigger ifFalse: [^ self].
+	(self isOtherHand: anEvent) ifTrue: [^ self].
+	pressingHand := nil.
+	self morph ifNil: [^ self].
 	point := self getClickPoint: anEvent.
 	Project current addDeferredUIMessage: [
 		self whileClickedBy: anEvent hand at: point do: [
@@ -747,11 +791,13 @@ SRMorphPanel >> onCacheInvalidated [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 11:17'
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 17:47'
 }
 SRMorphPanel >> onCursorLeave: anEvent [
 	"The release would go to whatever the ray points at next, so a drag ends at the edge."
 	| point |
+	(self isOtherHand: anEvent) ifTrue: [^ self].
+	pressingHand := nil.
 	point := lastHoverPoint.
 	lastHoverPoint := nil.
 	Project current addDeferredUIMessage: [
@@ -761,10 +807,11 @@ SRMorphPanel >> onCursorLeave: anEvent [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 11:24'
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 17:47'
 }
 SRMorphPanel >> onCursorMove: anEvent [
 	| point |
+	(self isOtherHand: anEvent) ifTrue: [^ self].
 	self morph ifNil: [^ self].
 	point := (self getClickPoint: anEvent) rounded.
 	point = lastHoverPoint ifTrue: [^ self].
@@ -796,14 +843,16 @@ SRMorphPanel >> onWorldChanged: oldWorld [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 18:35'
+	#'squeak_changestamp' : 'jl 12/15/2026 10:52'
 }
 SRMorphPanel >> performClick: anInputEvent at: aPoint [
 	| button |
 	anInputEvent pressed ifFalse: [^ self].
+	(self isOtherHand: anInputEvent) ifTrue: [^ self].
 	button := (self
 		morphicButtonFor: anInputEvent
 		controlDown: SRDesktopInputState current isControlDown) ifNil: [^ self].
+	self beginPressBy: anInputEvent hand.
 	self world keyboardFocus: self.
 	self morph isSystemWindow ifTrue: [self morph beKeyWindow].
 	Project current addDeferredUIMessage: [
@@ -1040,6 +1089,28 @@ SRMorphPanel >> showBalloon: aRequest [
 }
 SRMorphPanel >> snapResizers [
 	self resizers do: [:each | each snapToCorner]
+]
+
+{
+	#category : #folding,
+	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
+}
+SRMorphPanel >> turnSection: aSection from: aStart to: anEnd hinge: aHinge outward: aSign degrees: degrees [
+	"aSection shows the texture from aStart to anEnd (fractions of the width) and turns about aHinge, degrees toward the front, as #foldAt:angle: turns its side."
+	| width right up outward turn hinge |
+	width := plane scale x.
+	right := plane localRotation rotateVector: 1 @ 0 @ 0.
+	up := plane localRotation rotateVector: 0 @ 0 @ 1.
+	outward := right * aSign.
+	turn := Quaternion angle: degrees axis: up.
+	((turn rotateVector: outward) dot: Vector3 forward) < 0 ifTrue: [
+		turn := Quaternion angle: degrees negated axis: up].
+	hinge := plane localPosition + (right * (width * (aHinge - 0.5))).
+	aSection
+		texcoords: (aStart @ 0 corner: anEnd @ 1);
+		localRotation: plane localRotation * turn;
+		scale: (width * (anEnd - aStart)) @ 1 @ plane scale z;
+		localPosition: hinge + ((turn rotateVector: outward) * (width * (anEnd - aStart) / 2)).
 ]
 
 {

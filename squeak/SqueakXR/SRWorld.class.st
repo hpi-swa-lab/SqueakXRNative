@@ -30,6 +30,7 @@ Class {
 	#classVars : [
 		'Current',
 		'ForcedScavenges',
+		'FrameCount',
 		'FrameStartEdenPercent',
 		'HaloAnchorMode',
 		'HaloDistance',
@@ -319,6 +320,16 @@ SRWorld class >> ensureRenderFrame: world deltaTime: deltaTime [
 				deltaTime: deltaTime]
 		ifNotNil: [
 			RenderFrame isOld: true]
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 16:46'
+}
+SRWorld class >> frameCount [
+	"Frames completed since the image started; read by SWAProcessSampler."
+
+	^ FrameCount ifNil: [0]
 ]
 
 {
@@ -756,7 +767,7 @@ SRWorld >> actingAvatar [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/14/2026 16:16'
+	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
 }
 SRWorld >> actingOrFirstAvatar [
 
@@ -977,7 +988,7 @@ SRWorld >> defaultAvatar [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo 11/16/2026 14:04'
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 16:46'
 }
 SRWorld >> doOneCycle [
 
@@ -989,6 +1000,7 @@ SRWorld >> doOneCycle [
 	startTime := DateAndTime now.
 	deltaTime := ((startTime - lastFrameTime) asNanoSeconds / 1e9) asFloat.
 	lastFrameTime := startTime.
+	FrameCount := (FrameCount ifNil: [0]) + 1.
 	
 	self class logFPS ifTrue: [
 		secondStart ifNil: [secondStart := DateAndTime now].
@@ -1153,7 +1165,7 @@ SRWorld >> initXrInput [
 
 {
 	#category : #initializing,
-	#'squeak_changestamp' : 'phkeese 12/14/2026 12:50'
+	#'squeak_changestamp' : 'jl 12/15/2026 13:54'
 }
 SRWorld >> initialize [
 
@@ -1991,9 +2003,9 @@ SRWorld >> visualEnvironment: aVisualEnvironment [
 
 {
 	#category : #cache,
-	#'squeak_changestamp' : 'phkeese 12/14/2026 12:55'
+	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
 }
-SRWorld >> wantsHalo [ 
+SRWorld >> wantsHalo [
 
 	^ false
 ]
