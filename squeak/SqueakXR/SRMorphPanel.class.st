@@ -10,7 +10,8 @@ Class {
 		'resizers',
 		'hoveredMorphs',
 		'lastHoverPoint',
-		'pressedButton'
+		'pressedButton',
+		'pressingHand'
 	],
 	#classVars : [
 		'Mesh',
@@ -199,6 +200,14 @@ SRMorphPanel >> aimedStickClaim [
 	^ self hasKeyboardFocus
 		ifTrue: [SRStickClaim active]
 		ifFalse: [SRStickClaim none]
+]
+
+{
+	#category : #events,
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 17:47'
+}
+SRMorphPanel >> beginPressBy: aHand [
+	pressingHand := aHand.
 ]
 
 {
@@ -510,6 +519,15 @@ SRMorphPanel >> isMorphPanel [
 
 {
 	#category : #events,
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 17:47'
+}
+SRMorphPanel >> isOtherHand: anInputEvent [
+	"The hand that pressed owns the panel until its release; the other hand's ray would otherwise drag and release in its place."
+	^ pressingHand notNil and: [pressingHand ~~ anInputEvent hand]
+]
+
+{
+	#category : #events,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/18/2026 19:12'
 }
 SRMorphPanel >> keyboardEvent: aCharacter [
@@ -745,12 +763,14 @@ SRMorphPanel >> onButtonPress: anEvent [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 12:49'
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 17:47'
 }
 SRMorphPanel >> onButtonRelease: anEvent [
 	| point |
-	self morph ifNil: [^ self].
 	anEvent button == #trigger ifFalse: [^ self].
+	(self isOtherHand: anEvent) ifTrue: [^ self].
+	pressingHand := nil.
+	self morph ifNil: [^ self].
 	point := self getClickPoint: anEvent.
 	Project current addDeferredUIMessage: [
 		SRClickingHandVariable value: anEvent hand during: [
@@ -771,11 +791,13 @@ SRMorphPanel >> onCacheInvalidated [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 11:17'
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 17:47'
 }
 SRMorphPanel >> onCursorLeave: anEvent [
 	"The release would go to whatever the ray points at next, so a drag ends at the edge."
 	| point |
+	(self isOtherHand: anEvent) ifTrue: [^ self].
+	pressingHand := nil.
 	point := lastHoverPoint.
 	lastHoverPoint := nil.
 	Project current addDeferredUIMessage: [
@@ -785,10 +807,11 @@ SRMorphPanel >> onCursorLeave: anEvent [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 11:24'
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 17:47'
 }
 SRMorphPanel >> onCursorMove: anEvent [
 	| point |
+	(self isOtherHand: anEvent) ifTrue: [^ self].
 	self morph ifNil: [^ self].
 	point := (self getClickPoint: anEvent) rounded.
 	point = lastHoverPoint ifTrue: [^ self].
@@ -820,14 +843,16 @@ SRMorphPanel >> onWorldChanged: oldWorld [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 11:17'
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 17:47'
 }
 SRMorphPanel >> performClick: anInputEvent at: aPoint [
 	| button |
 	anInputEvent pressed ifFalse: [^ self].
+	(self isOtherHand: anInputEvent) ifTrue: [^ self].
 	button := (self
 		morphicButtonFor: anInputEvent
 		controlDown: SRDesktopInputState current isControlDown) ifNil: [^ self].
+	self beginPressBy: anInputEvent hand.
 	self world keyboardFocus: self.
 	self morph isSystemWindow ifTrue: [self morph beKeyWindow].
 	Project current addDeferredUIMessage: [

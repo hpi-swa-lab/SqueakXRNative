@@ -30,6 +30,7 @@ Class {
 	#classVars : [
 		'Current',
 		'ForcedScavenges',
+		'FrameCount',
 		'FrameStartEdenPercent',
 		'HaloAnchorMode',
 		'HaloDistance',
@@ -318,6 +319,16 @@ SRWorld class >> ensureRenderFrame: world deltaTime: deltaTime [
 				deltaTime: deltaTime]
 		ifNotNil: [
 			RenderFrame isOld: true]
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 16:46'
+}
+SRWorld class >> frameCount [
+	"Frames completed since the image started; read by SWAProcessSampler."
+
+	^ FrameCount ifNil: [0]
 ]
 
 {
@@ -933,7 +944,7 @@ SRWorld >> debugHUD [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo 11/16/2026 14:04'
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 16:46'
 }
 SRWorld >> doOneCycle [
 
@@ -945,6 +956,7 @@ SRWorld >> doOneCycle [
 	startTime := DateAndTime now.
 	deltaTime := ((startTime - lastFrameTime) asNanoSeconds / 1e9) asFloat.
 	lastFrameTime := startTime.
+	FrameCount := (FrameCount ifNil: [0]) + 1.
 	
 	self class logFPS ifTrue: [
 		secondStart ifNil: [secondStart := DateAndTime now].

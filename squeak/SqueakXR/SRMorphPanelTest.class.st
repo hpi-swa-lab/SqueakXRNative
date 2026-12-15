@@ -771,6 +771,26 @@ SRMorphPanelTest >> testTheFoldedPaneTurnsTowardTheFront [
 
 {
 	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 17:47'
+}
+SRMorphPanelTest >> testTheOtherHandCannotTakeOverAPress [
+	| panel left right |
+	panel := SRMorphPanel new.
+	left := SRInputEventButton new hand: #left; button: #trigger; pressed: false; yourself.
+	right := SRInputEventButton new hand: #right; button: #trigger; pressed: false; yourself.
+	self deny: (panel isOtherHand: right).
+	panel beginPressBy: #left.
+	self
+		assert: (panel isOtherHand: right);
+		deny: (panel isOtherHand: left).
+	panel onButtonRelease: right.
+	self assert: (panel isOtherHand: right).
+	panel onButtonRelease: left.
+	self deny: (panel isOtherHand: right).
+]
+
+{
+	#category : #tests,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 13:23'
 }
 SRMorphPanelTest >> testThePanelSizeDoesNotGrowWithTheDesktopScaleFactor [
