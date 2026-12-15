@@ -125,6 +125,15 @@ SRCube >> isCube [
 ]
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese 12/15/2026 15:36'
+}
+SRCube >> renderHighlightOn: aRenderer color: aColor [
+
+	aRenderer renderCubeTransformed: self globalTransform withColor: aColor
+]
+
+{
 	#category : #rendering,
 	#'squeak_changestamp' : 'MCPServer 9/18/2026 11:36'
 }

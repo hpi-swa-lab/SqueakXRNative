@@ -9,6 +9,7 @@ Class {
 		'globalTransform',
 		'grabTarget',
 		'grabber',
+		'highlights',
 		'ignoreCollision',
 		'isRendering',
 		'isStepping',
@@ -193,19 +194,13 @@ SRObject >> addHalo: anInputEvent [
 ]
 
 {
-	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 10/12/2026 12:12'
+	#category : #rendering,
+	#'squeak_changestamp' : 'phkeese 12/15/2026 15:02'
 }
-SRObject >> addHighlight: color [
-
-	"Add a highlight to this object for this frame (using GizmoPainter).
-	By default, this just renders this object's collision geometry and adds highlights to its children.
-	"
-	self collisionGeometryDo: [:geom |
-		geom drawGizmoOn: self gizmoPainter colored: color ].
-	self childrenDo: [:child |
-		child addHighlight: color muchDarker
-	]
+SRObject >> addHighlight: aColor [
+	
+	"Add a highlight to the list of highlights for this object."
+	highlights add: aColor
 ]
 
 {
@@ -885,6 +880,18 @@ SRObject >> hasParent [
 ]
 
 {
+	#category : #rendering,
+	#'squeak_changestamp' : 'phkeese 12/15/2026 15:49'
+}
+SRObject >> highlightColor [
+
+	"Get the cumulative highlight color, mixed from all highlights or nil, if there are none."
+	highlights ifEmpty: [^nil] ifNotEmpty: [
+		^ highlights inject: Color transparent into: [:below :above | above over: below ]
+	]
+]
+
+{
 	#category : #accessing,
 	#'squeak_changestamp' : 'phkeese 11/4/2026 13:57'
 }
@@ -902,7 +909,7 @@ SRObject >> ignoreCollision: anObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'phkeese 12/14/2026 15:29'
+	#'squeak_changestamp' : 'phkeese 12/15/2026 16:24'
 }
 SRObject >> initialize [
 
@@ -917,6 +924,7 @@ SRObject >> initialize [
 	ignoreCollision := false.
 	
 	visible := true.
+	highlights := OrderedCollection new.
 	
 	localTransform := Matrix4x4 identity.
 	globalTransform := Matrix4x4 identity.
@@ -1084,11 +1092,12 @@ SRObject >> isOpen [
 
 {
 	#category : #rendering,
-	#'squeak_changestamp' : 'MCPServer (leo) 10/19/2026 16:07'
+	#'squeak_changestamp' : 'phkeese 12/15/2026 16:49'
 }
 SRObject >> isRendering [
 
-	^ isRendering and: [visible and: [badRender not]]
+	"TODO: revert to a sensible solution once we have the highlighting straightend out."
+	^ badRender not
 ]
 
 {
@@ -1611,11 +1620,33 @@ SRObject >> removeChild: aSRObject [
 ]
 
 {
+	#category : #rendering,
+	#'squeak_changestamp' : 'phkeese 12/15/2026 15:29'
+}
+SRObject >> removeHighlights [
+	
+	"Remove all highlights on this object."
+	highlights removeAll
+]
+
+{
 	#category : #hierarchy,
 	#'squeak_changestamp' : 'MCPServer 8/3/2026 15:54'
 }
 SRObject >> removedChild: aSRObject [
 	"Hook: aSRObject was detached from me. Morphic counterpart: Morph>>removedMorph:."
+]
+
+{
+	#category : #rendering,
+	#'squeak_changestamp' : 'phkeese 12/15/2026 15:47'
+}
+SRObject >> renderHighlightOn: aRenderer color: aColor [
+
+	"Called during rendering (after renderOn) to render a highlight for this object using aRenderer."
+	self childrenDo: [:each |
+		each renderHighlightOn: aRenderer color: aColor
+	]
 ]
 
 {

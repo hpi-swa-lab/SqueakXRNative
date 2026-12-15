@@ -514,7 +514,7 @@ SRHand >> highlightSelectedObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'phkeese 12/14/2026 16:58'
+	#'squeak_changestamp' : 'phkeese 12/15/2026 16:24'
 }
 SRHand >> initialize [
 
@@ -527,6 +527,7 @@ SRHand >> initialize [
 	
 	self addActions: {
 		SRSetFocusAction new.
+		"TODO: highlighting has been repurposed for halo stuff and is much more intrusive now. If normal operations require highlighting, we need to split this into two separate systems."
 		SRHighlightTargetsAction new.
 		SROpenHaloOnCursorTargetAction new.
 		SROpenMenuAction new.

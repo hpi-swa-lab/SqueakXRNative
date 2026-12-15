@@ -34,6 +34,7 @@ Class {
 		'HaloAnchorMode',
 		'HaloDistance',
 		'HaloSpecies',
+		'HighlightStrength',
 		'HolodeckFloor',
 		'KeyDict',
 		'LogFPS',
@@ -378,6 +379,27 @@ SRWorld class >> haloSpecies [
 }
 SRWorld class >> haloSpecies: aClass [
 	HaloSpecies := aClass
+]
+
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese 12/15/2026 16:16'
+}
+SRWorld class >> highlightStrength [
+	<preference: 'Highlight Strength'
+		category: 'SqueakXR'
+		description: 'Alpha factor for highlight rendering, range 0-1 with 1 being full strength.'
+		type: #Number>
+	^ HighlightStrength ifNil: [HighlightStrength := 0.5]
+]
+
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese 12/15/2026 16:16'
+}
+SRWorld class >> highlightStrength: aNumber [
+
+	HighlightStrength := aNumber min: 1.0 max: 0.0
 ]
 
 {
