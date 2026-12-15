@@ -868,12 +868,12 @@ SRWorld >> cacheAt: aKey ifAbsentPut: aBlock [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 19:10'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/14/2026 16:16'
 }
 SRWorld >> camera [
 	"TODO: add a render time hook for fetching the correct transform."
 
-	^ (self actingAvatar ifNil: [self avatars first]) camera
+	^ self actingOrFirstAvatar camera
 ]
 
 {
@@ -1143,7 +1143,7 @@ SRWorld >> initXrInput [
 
 {
 	#category : #initializing,
-	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
+	#'squeak_changestamp' : 'jl 12/15/2026 13:54'
 }
 SRWorld >> initialize [
 
