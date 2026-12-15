@@ -8,7 +8,10 @@ Class {
 	#category : #'SqueakXR-Objects'
 }
 
-{ #category : #'as yet unclassified' }
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'phkeese 12/15/2026 10:54'
+}
 SRPlanets >> initPlanets [
 
 	self childrenCopy do: [:p | self removeChild: p].
@@ -19,7 +22,8 @@ SRPlanets >> initPlanets [
 			name: 'Planet ', idx asString;
 			addChild: (SRSphere new
 				scale: (ThreadSafeRandom next * 30cm + 10cm) asVector3;
-				translation: 0 @ (30cm * idx + 100cm) @ 0).
+				translation: 0 @ (30cm * idx + 100cm) @ 0);
+				yourself.
 		self addChild: planet.
 		planets add: planet]
 ]
