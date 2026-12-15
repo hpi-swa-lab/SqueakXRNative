@@ -745,6 +745,15 @@ SRWorld >> actingAvatar [
 
 {
 	#category : #accessing,
+	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
+}
+SRWorld >> actingOrFirstAvatar [
+
+	^ self actingAvatar ifNil: [self avatars first]
+]
+
+{
+	#category : #accessing,
 	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:53'
 }
 SRWorld >> addAvatar: anAvatar [
@@ -1134,7 +1143,7 @@ SRWorld >> initXrInput [
 
 {
 	#category : #initializing,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:53'
+	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
 }
 SRWorld >> initialize [
 
@@ -1149,7 +1158,6 @@ SRWorld >> initialize [
 	self addChild: gizmoPainter.
 	haloState := SRHaloState new.
 	self addChild: haloState.
-	self haloMode: SRHaloMode ignore.
 	
 	cameraTransform := RlTransform new.
 	visualEnvironment := SRVisualEnvironment new.
@@ -1969,6 +1977,15 @@ SRWorld >> visualEnvironment [
 SRWorld >> visualEnvironment: aVisualEnvironment [
 
 	visualEnvironment := aVisualEnvironment.
+]
+
+{
+	#category : #cache,
+	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
+}
+SRWorld >> wantsHalo [
+
+	^ false
 ]
 
 {

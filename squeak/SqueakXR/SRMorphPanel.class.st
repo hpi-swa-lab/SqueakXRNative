@@ -292,6 +292,30 @@ SRMorphPanel >> foldAt: aMorphX angle: degrees [
 ]
 
 {
+	#category : #folding,
+	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
+}
+SRMorphPanel >> foldLeftAt: leftX angle: leftDegrees rightAt: rightX angle: rightDegrees [
+	"Between leftX and rightX stays in the plane; the parts outside turn about them toward the front. A nil edge leaves that side in the plane."
+	| left right spans sections |
+	morph ifNil: [^ self unfold].
+	left := leftX ifNil: [0] ifNotNil: [:x | (x - morph left / morph width) max: 0].
+	right := rightX ifNil: [1] ifNotNil: [:x | (x - morph left / morph width) min: 1].
+	(left >= right or: [left <= 0 and: [right >= 1]]) ifTrue: [^ self unfold].
+	spans := OrderedCollection new.
+	left > 0 ifTrue: [spans add: {0. left. left. -1. leftDegrees}].
+	spans add: {left. right. left. 1. 0}.
+	right < 1 ifTrue: [spans add: {right. 1. right. 1. rightDegrees}].
+	self sections size = spans size ifFalse: [
+		self sections do: [:each | each remove].
+		spans size timesRepeat: [self newSection]].
+	sections := self sections.
+	spans withIndexDo: [:span :i |
+		self turnSection: (sections at: i) from: span first to: span second hinge: span third outward: (span at: 4) degrees: (span at: 5)].
+	plane showsTexture: false; ignoreCollision: true.
+]
+
+{
 	#category : #geometry,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 13:51'
 }
@@ -1065,6 +1089,28 @@ SRMorphPanel >> showBalloon: aRequest [
 }
 SRMorphPanel >> snapResizers [
 	self resizers do: [:each | each snapToCorner]
+]
+
+{
+	#category : #folding,
+	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
+}
+SRMorphPanel >> turnSection: aSection from: aStart to: anEnd hinge: aHinge outward: aSign degrees: degrees [
+	"aSection shows the texture from aStart to anEnd (fractions of the width) and turns about aHinge, degrees toward the front, as #foldAt:angle: turns its side."
+	| width right up outward turn hinge |
+	width := plane scale x.
+	right := plane localRotation rotateVector: 1 @ 0 @ 0.
+	up := plane localRotation rotateVector: 0 @ 0 @ 1.
+	outward := right * aSign.
+	turn := Quaternion angle: degrees axis: up.
+	((turn rotateVector: outward) dot: Vector3 forward) < 0 ifTrue: [
+		turn := Quaternion angle: degrees negated axis: up].
+	hinge := plane localPosition + (right * (width * (aHinge - 0.5))).
+	aSection
+		texcoords: (aStart @ 0 corner: anEnd @ 1);
+		localRotation: plane localRotation * turn;
+		scale: (width * (anEnd - aStart)) @ 1 @ plane scale z;
+		localPosition: hinge + ((turn rotateVector: outward) * (width * (anEnd - aStart) / 2)).
 ]
 
 {
