@@ -54,7 +54,7 @@ SRHandAction >> hand: aSRHand [
 ]
 
 {
-	#category : #accessing,
+	#category : #actions,
 	#'squeak_changestamp' : 'phkeese 10/26/2026 15:58'
 }
 SRHandAction >> run: inputState [

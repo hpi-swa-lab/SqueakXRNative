@@ -612,12 +612,16 @@ SRWorld class >> shiftValueOffset [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo 11/6/2026 23:13'
+	#'squeak_changestamp' : 'leo-MCPServer 12/11/2026 15:51'
 }
 SRWorld class >> shutDown: quitting [
 
-	self allInstances do: [:world |
-		world shutDown: quitting]
+	"Exiting with a live OpenXR session hangs Virtual Desktop's runtime."
+
+	| worlds |
+	worlds := self allInstances.
+	worlds do: [:world | world shutDown: quitting].
+	quitting ifTrue: [worlds do: [:world | world releaseRenderers]].
 ]
 
 {
@@ -940,6 +944,15 @@ SRWorld >> debugAxesTargets [
 SRWorld >> debugHUD [
 
 	^ self allDescendantsDetect: [:obj | obj isDebugHUD] ifNone: [nil]
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 17:49'
+}
+SRWorld >> defaultAvatar [
+
+	^ self avatars first
 ]
 
 {
@@ -1444,6 +1457,15 @@ SRWorld >> processKeyInput [
 SRWorld >> project: aProject [
 
 	project := aProject
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'leo-MCPServer 12/11/2026 15:51'
+}
+SRWorld >> releaseRenderers [
+
+	self isRunning ifTrue: [self rendererOrchestrator releaseRenderers].
 ]
 
 {

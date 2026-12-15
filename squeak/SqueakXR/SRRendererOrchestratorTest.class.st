@@ -207,6 +207,21 @@ SRRendererOrchestratorTest >> testOnlyAFlatWindowGetsTheHighDpiFlag [
 ]
 
 {
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'leo-MCPServer 12/11/2026 15:51'
+}
+SRRendererOrchestratorTest >> testReleasingRenderersShutsThemDown [
+
+	| renderer |
+	renderer := SRTestRenderer xr.
+	self addAvatarRenderedBy: renderer.
+	orchestrator setUp.
+	orchestrator releaseRenderers.
+	self assert: renderer events last = #shutdown.
+	self deny: (orchestrator isActive: renderer).
+]
+
+{
 	#category : #tests,
 	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 19:02'
 }

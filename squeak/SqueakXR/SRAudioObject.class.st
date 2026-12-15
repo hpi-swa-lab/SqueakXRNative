@@ -103,7 +103,7 @@ SRAudioObject class >> ensureOpenAL [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 14:58'
+	#'squeak_changestamp' : 'leo-MCPServer 12/11/2026 15:51'
 }
 SRAudioObject class >> initialize [
 
@@ -111,7 +111,9 @@ SRAudioObject class >> initialize [
 
 	super initialize.
 	Smalltalk addToStartUpList: self.
-	Smalltalk addToShutDownList: self.
+	"A world still finishing its frame would reopen OpenAL."
+	SRWorld initialize.
+	Smalltalk addToShutDownList: self after: SRWorld.
 ]
 
 {

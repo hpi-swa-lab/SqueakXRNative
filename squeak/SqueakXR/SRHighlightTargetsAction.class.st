@@ -5,7 +5,7 @@ Class {
 }
 
 {
-	#category : #'as yet unclassified',
+	#category : #actions,
 	#'squeak_changestamp' : 'phkeese 10/26/2026 15:58'
 }
 SRHighlightTargetsAction >> run: inputState [

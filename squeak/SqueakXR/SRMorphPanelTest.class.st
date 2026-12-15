@@ -19,6 +19,20 @@ SRMorphPanelTest >> aim: aHand at: anObject [
 ]
 
 {
+	#category : #helpers,
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 17:50'
+}
+SRMorphPanelTest >> assertAWindowOpensAt: aDistance [
+
+	| camera toWindow |
+	camera := avatar camera.
+	toWindow := (self panelOf: (self withPanelPlacement: #inFrontOfCamera do: [self openWindowInMorphic]))
+		globalTranslation - camera globalTranslation.
+	self assert: (toWindow length - aDistance) abs < 1mm.
+	self assert: (toWindow normalized dot: camera forward normalized) > 0.999
+]
+
+{
 	#category : #running,
 	#'squeak_changestamp' : 'leo-MCPServer 11/18/2026 15:24'
 }
@@ -54,6 +68,26 @@ SRMorphPanelTest >> openTextInMorphic [
 	window addMorph: text frame: (0 @ 0 corner: 1 @ 1).
 	window fullBounds.
 	^ text
+]
+
+{
+	#category : #helpers,
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 18:18'
+}
+SRMorphPanelTest >> openTextPaneInMorphic [
+
+	| window pane |
+	morphicWorld viewBox: (0 @ 0 extent: 800 @ 600).
+	window := self openWindowInMorphic.
+	pane := PluggableTextMorph
+		on: Workspace new
+		text: #contents
+		accept: #acceptContents:
+		readSelection: nil
+		menu: #codePaneMenu:shifted:.
+	window addMorph: pane frame: (0 @ 0 corner: 1 @ 1).
+	window fullBounds.
+	^ pane
 ]
 
 {
@@ -234,21 +268,33 @@ SRMorphPanelTest >> testAPressInsideASelectionStartsNoDragAndDrop [
 
 {
 	#category : #tests,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 12:35'
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 18:35'
+}
+SRMorphPanelTest >> testARightClickMenuOpensOnTheClickedPanel [
+
+	| pane panel menu menuPanel |
+	pane := self openTextPaneInMorphic.
+	panel := self panelOf: pane containingWindow.
+	xrWorld keyboardFocus: nil.
+	morphicWorld becomeActiveDuring: [
+		panel whileClickedBy: avatar rightHand at: pane center do: [
+			panel mouseDownAt: pane center button: MouseButtonEvent yellowButton.
+			panel mouseUpAt: pane center]].
+	menu := morphicWorld submorphs detect: [:each | each isKindOf: MenuMorph].
+	menuPanel := self panelOf: menu.
+	self
+		assert: (menuPanel globalTranslation - ((panel globalPointForMorphPoint: pane center + (menu extent / 2)) + (panel forward * 5mm))) length < 1mm;
+		assert: (menuPanel forward - panel forward) length < 0.001
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 18:18'
 }
 SRMorphPanelTest >> testARightPressOpensTheMorphicMenu [
-	| window pane panel menus |
-	morphicWorld viewBox: (0 @ 0 extent: 800 @ 600).
-	window := self openWindowInMorphic.
-	pane := PluggableTextMorph
-		on: Workspace new
-		text: #contents
-		accept: #acceptContents:
-		readSelection: nil
-		menu: #codePaneMenu:shifted:.
-	window addMorph: pane frame: (0 @ 0 corner: 1 @ 1).
-	window fullBounds.
-	panel := self panelOf: window.
+	| pane panel menus |
+	pane := self openTextPaneInMorphic.
+	panel := self panelOf: pane containingWindow.
 	morphicWorld becomeActiveDuring: [
 		panel mouseDownAt: pane center button: MouseButtonEvent yellowButton.
 		panel mouseUpAt: pane center].
@@ -281,21 +327,57 @@ SRMorphPanelTest >> testASubmenuOpensBesideItsParent [
 
 {
 	#category : #tests,
-	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 19:10'
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 17:50'
 }
 SRMorphPanelTest >> testAWindowOpenedByAClickKeepsItsDistance [
 	| camera window |
 	camera := avatar camera.
 	window := SystemWindow new.
-	SRClickingHandVariable value: avatar rightHand during: [
-		morphicWorld addMorphFront: window].
+	self withPanelPlacement: #relativeToParent do: [
+		SRClickingHandVariable value: avatar rightHand during: [
+			morphicWorld addMorphFront: window]].
 	self assert: (((self panelOf: window) globalTranslation
 		- camera globalTranslation) length - 1.6m) abs < 1mm.
 ]
 
 {
 	#category : #tests,
-	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 10:45'
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 17:50'
+}
+SRMorphPanelTest >> testAWindowOpensAtMostTwoMetersAhead [
+
+	self assertAWindowOpensAt: 2m
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 17:50'
+}
+SRMorphPanelTest >> testAWindowOpensBeyondAHitThatIsTooFarAway [
+
+	xrWorld addChild: (SRCube new translation: 0 @ 0 @ -2.55; yourself).
+	self assertAWindowOpensAt: 2m
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 17:50'
+}
+SRMorphPanelTest >> testAWindowOpensInFrontOfTheActingAvatar [
+
+	| other window toWindow |
+	other := SRAvatar new.
+	xrWorld addChild: other.
+	other translation: 3 @ 0 @ 0.
+	SRActingAvatarVariable value: other during: [
+		window := self withPanelPlacement: #inFrontOfCamera do: [self openWindowInMorphic]].
+	toWindow := (self panelOf: window) globalTranslation - other camera globalTranslation.
+	self assert: (toWindow length - 2m) abs < 1mm
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 17:50'
 }
 SRMorphPanelTest >> testAWindowOpensInFrontOfThePanelWithTheKeyboardFocus [
 	| camera working window toWorking toWindow |
@@ -307,11 +389,31 @@ SRMorphPanelTest >> testAWindowOpensInFrontOfThePanelWithTheKeyboardFocus [
 		from: camera globalTranslation + (camera forward * 1m) + (Vector3 right * 0.3m)
 		up: Vector3 up).
 	xrWorld keyboardFocus: working.
-	window := self openWindowInMorphic.
+	window := self withPanelPlacement: #relativeToParent do: [self openWindowInMorphic].
 	toWorking := working globalTranslation - camera globalTranslation.
 	toWindow := (self panelOf: window) globalTranslation - camera globalTranslation.
 	self assert: toWindow length < toWorking length.
 	self assert: (toWindow normalized dot: toWorking normalized) > 0.999.
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 17:50'
+}
+SRMorphPanelTest >> testAWindowOpensJustBeforeWhatIsInView [
+
+	xrWorld addChild: (SRCube new translation: 0 @ 0 @ -1; yourself).
+	self assertAWindowOpensAt: 40cm
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 17:50'
+}
+SRMorphPanelTest >> testAWindowRightBeforeTheCameraKeepsAMinimumDistance [
+
+	xrWorld addChild: (SRCube new translation: 0 @ 0 @ -0.55; yourself).
+	self assertAWindowOpensAt: SRPasteUpMorph minimumPlacementDistance
 ]
 
 {
@@ -844,4 +946,16 @@ SRMorphPanelTest >> testWheelNotchesBecomeMorphicScrollUnits [
 		assert: 10 @ 20 equals: up position;
 		assert: down isWheelDown;
 		assert: 0 @ -60 equals: down wheelDelta.
+]
+
+{
+	#category : #helpers,
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 17:50'
+}
+SRMorphPanelTest >> withPanelPlacement: aSymbol do: aBlock [
+
+	| previous |
+	previous := SRPasteUpMorph classPool at: #PanelPlacement.
+	SRPasteUpMorph panelPlacement: aSymbol.
+	^ aBlock ensure: [SRPasteUpMorph classPool at: #PanelPlacement put: previous]
 ]
