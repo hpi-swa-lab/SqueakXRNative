@@ -25,6 +25,9 @@ Class {
 		'targetLocalPoint',
 		'frozen'
 	],
+	#classVars : [
+		'SelectionSpecies'
+	],
 	#category : #'SqueakXR-Halo',
 	#'squeak_changestamp' : 'phkeese 9/29/2026 14:38'
 }
@@ -94,11 +97,13 @@ SRHalo class >> lineOfSightFor: globalPoint in: aWorld [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 11/16/2026 16:00'
+	#'squeak_changestamp' : 'phkeese 12/16/2026 18:57'
 }
 SRHalo class >> menuEntries [ 
 
 	<xrMenuEntries>
+	| items |
+	items := OrderedCollection new.
 	^self subclasses collect: [:sc |
 		SRMenuEntry new
 			setPath: #(world preferences halo)
@@ -109,6 +114,31 @@ SRHalo class >> menuEntries [
 			keepOpen: true;
 			yourself
 		]
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'phkeese 12/16/2026 18:52'
+}
+SRHalo class >> selectionSpecies [
+	<preference: 'Halo Selection Species'
+		category: 'SqueakXR'
+		description: 'SROpenHaloAction subclass to use'
+		type: #String>
+		^ SelectionSpecies ifNil: [ SelectionSpecies := SROpenHaloOnCursorTargetAction ]
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'phkeese 12/16/2026 19:09'
+}
+SRHalo class >> selectionSpecies: aClass [
+	
+	self assert: (SROpenHaloAction allSubclasses includes: aClass).
+	SelectionSpecies := aClass.
+	SRHand allInstancesDo: [:each |
+		each openHaloActionChanged 
+	]
 ]
 
 {

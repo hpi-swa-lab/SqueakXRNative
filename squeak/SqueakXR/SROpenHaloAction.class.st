@@ -16,6 +16,27 @@ Class {
 }
 
 {
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'phkeese 12/16/2026 18:58'
+}
+SROpenHaloAction class >> menuEntries [ 
+
+	<xrMenuEntries>
+	| items |
+	items := OrderedCollection new.
+	^self subclasses collect: [:sc |
+		SRMenuEntry new
+			setPath: #(world preferences halo)
+			label: 'Select target with ', sc name
+			priority: 500
+			provider: self
+			action: [SRHalo selectionSpecies: sc];
+			keepOpen: true;
+			yourself
+		]
+]
+
+{
 	#category : #activation,
 	#'squeak_changestamp' : 'phkeese 12/14/2026 16:46'
 }
