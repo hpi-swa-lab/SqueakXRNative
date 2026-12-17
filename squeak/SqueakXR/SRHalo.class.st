@@ -228,11 +228,14 @@ SRHalo >> hand [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese 10/30/2026 17:30'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:06'
 }
 SRHalo >> hand: aHand [
 	hand := aHand.
-	hand ifNotNil: [:hand | hand halo: self ]
+	hand ifNotNil: [:hand | hand 
+		halo: self;
+		inputSink: self
+	]
 ]
 
 {
