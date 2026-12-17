@@ -14,9 +14,9 @@ Class {
 		'halo',
 		'handIndex',
 		'inputDebugLabel',
+		'inputSink',
 		'inputState',
 		'lastInputEvent',
-		'openHaloAction',
 		'selectedObject',
 		'tool',
 		'toolPreview',
@@ -408,12 +408,13 @@ SRHand >> cursorTarget [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 15:01'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:48'
 }
 SRHand >> forget: anSRObject [
 
 	actions do: [:action | action forget: anSRObject].
 	selectedObject == anSRObject ifTrue: [selectedObject := nil].
+	inputSink == anSRObject ifTrue: [inputSink := nil].
 ]
 
 {
@@ -528,7 +529,7 @@ SRHand >> highlightSelectedObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'phkeese 12/16/2026 19:07'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 16:04'
 }
 SRHand >> initialize [
 
@@ -543,7 +544,7 @@ SRHand >> initialize [
 		SRSetFocusAction new.
 		"TODO: highlighting has been repurposed for halo stuff and is much more intrusive now. If normal operations require highlighting, we need to split this into two separate systems."
 		"SRHighlightTargetsAction new."
-		openHaloAction := SROpenHaloOnCursorTargetAction new.
+		SRStartHaloSelectionAction new.
 		SROpenMenuAction new.
 		SRGrabAction new.
 		SRSendInputAction new.
@@ -560,6 +561,25 @@ SRHand >> initialize [
 		position: 0@ -5cm@5cm;
 		ignoreCollision: true
 	).
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:05'
+}
+SRHand >> inputSink [
+	
+	^ inputSink
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:06'
+}
+SRHand >> inputSink: anObject [
+	
+	"Install an input sink to route inputs to (see SRSendInputAction) by default."
+	inputSink := anObject
 ]
 
 {
@@ -618,19 +638,6 @@ SRHand >> morphPanelUnderRay [
 SRHand >> noteInputEvent: aString [
 
 	lastInputEvent := aString.
-]
-
-{
-	#category : #events,
-	#'squeak_changestamp' : 'phkeese 12/16/2026 19:15'
-}
-SRHand >> openHaloActionChanged [
-
-	"Called by SRHalo selectionSpecies: to immediately update all instances of the hand."
-	| newAction |
-	newAction := SRHalo selectionSpecies new
-		hand: self.
-	openHaloAction become: newAction.
 ]
 
 {
