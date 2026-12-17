@@ -10,7 +10,7 @@ Class {
 
 {
 	#category : #input,
-	#'squeak_changestamp' : 'leo-MCPServer 11/23/2026 15:47'
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 18:55'
 }
 SRXRControllerInputStrategy >> actionsUpdated: someActionStates [
 

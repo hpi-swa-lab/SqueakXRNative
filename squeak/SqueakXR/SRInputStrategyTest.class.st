@@ -54,7 +54,7 @@ SRInputStrategyTest >> testDetachingControllerInputBringsBackTheControllerHands 
 
 {
 	#category : #tests,
-	#'squeak_changestamp' : 'leo-MCPServer 11/23/2026 18:19'
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 18:56'
 }
 SRInputStrategyTest >> testEitherActiveHandSwitchesBothHandsToTracking [
 
@@ -65,7 +65,7 @@ SRInputStrategyTest >> testEitherActiveHandSwitchesBothHandsToTracking [
 	joints := SRXrHandJoints new.
 	joints leftIsActive: (XrBool32 on: 1).
 	strategy handJointsUpdated: joints.
-	self assert: avatar activeHands isEmpty.
+	self assert: avatar handTrackingHands asArray equals: avatar activeHands asArray.
 	self assert: (avatar trackedHands allSatisfy: [:each | avatar isUsing: each]).
 	joints leftIsActive: (XrBool32 on: 0).
 	strategy handJointsUpdated: joints.

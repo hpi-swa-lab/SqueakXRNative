@@ -27,6 +27,23 @@ SRHandInputStateTest >> testAHeldButtonIsJustPressedOnlyOnce [
 
 {
 	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 12/16/2026 18:23'
+}
+SRHandInputStateTest >> testControllersAreAlwaysReadyToAimAlongTheirAimPose [
+
+	| actionStates state |
+	actionStates := SRXrActionStates externalNew.
+	[actionStates zeroMemory.
+	(actionStates aimPoses at: SRHand rightIndex) position x: 0.5.
+	state := SRHandInputState new.
+	state updateActionsRight: actionStates.
+	self assert: state aimReady isPressed.
+	self assert: 0.5 equals: state aimPose position x]
+		ensure: [actionStates free].
+]
+
+{
+	#category : #tests,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/13/2026 15:45'
 }
 SRHandInputStateTest >> testPollingControllersClearsTheDesktopWheel [

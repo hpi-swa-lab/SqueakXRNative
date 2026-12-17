@@ -423,7 +423,7 @@ SRTrackedHand >> ringTip [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'MCPServer (jl) 11/4/2026 14:11'
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:14'
 }
 SRTrackedHand >> step: delta [
 

@@ -17,12 +17,13 @@ Class {
 		'body',
 		'locomotionEnabled',
 		'lastRigTranslation',
-		'trackedHands',
 		'walkSpeedFactor',
 		'inputStrategy',
 		'usesTrackedHands',
 		'renderer',
-		'floorMarker'
+		'floorMarker',
+		'handTrackingHands',
+		'wristMenu'
 	],
 	#classVars : [
 		'ContinuousLocomotionInXR',
@@ -334,11 +335,11 @@ SRAvatar class >> xrMenuToggleOutOfBody: aMenu [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'leo-MCPServer 11/23/2026 16:15'
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 18:55'
 }
 SRAvatar >> activeHands [
 
-	^ self hands select: [:each | self isUsing: each]
+	^ self allHands select: [:each | self isUsing: each]
 ]
 
 {
@@ -353,6 +354,15 @@ SRAvatar >> aimTeleportFrom: aHand [
 		castIn: self world;
 		yourself.
 	self teleportPreview showArc: arc
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 12/15/2026 12:49'
+}
+SRAvatar >> allHands [
+
+	^ self hands, self handTrackingHands
 ]
 
 {
@@ -403,6 +413,18 @@ SRAvatar >> cancelTeleportAim [
 ]
 
 {
+	#category : #menu,
+	#'squeak_changestamp' : 'leo-MCPServer 12/15/2026 17:54'
+}
+SRAvatar >> closeContextMenu [
+
+	(contextMenu notNil and: [contextMenu isOpen]) ifFalse: [^ false].
+	contextMenu remove.
+	contextMenu := nil.
+	^ true
+]
+
+{
 	#category : #locomotion,
 	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:58'
 }
@@ -447,12 +469,14 @@ SRAvatar >> continuousLocomotion: aBoolean [
 ]
 
 {
-	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo-MCPServer 11/23/2026 16:15'
+	#category : #'hand tracking',
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:18'
 }
 SRAvatar >> enableHandTracking [
 
-	trackedHands ifNil: [trackedHands := {SRTrackedHand left. SRTrackedHand right}].
+	handTrackingHands ifNil: [
+		handTrackingHands := {SRHand leftIndex. SRHand rightIndex} collect: [:each |
+			(SRHand trackedWithHandIndex: each) avatar: self]].
 ]
 
 {
@@ -501,11 +525,11 @@ SRAvatar >> flyBy: aDistance [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'MCPServer 9/18/2026 15:50'
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 18:55'
 }
 SRAvatar >> forget: anSRObject [
 	contextMenu == anSRObject ifTrue: [contextMenu := nil].
-	self hands do: [:each | each ifNotNil: [each forget: anSRObject]].
+	self allHands do: [:each | each ifNotNil: [each forget: anSRObject]].
 ]
 
 {
@@ -515,6 +539,15 @@ SRAvatar >> forget: anSRObject [
 SRAvatar >> ghostAvatar [
 
 	^ ghostAvatar
+]
+
+{
+	#category : #'hand tracking',
+	#'squeak_changestamp' : 'leo-MCPServer 12/15/2026 12:49'
+}
+SRAvatar >> handTrackingHands [
+
+	^ handTrackingHands ifNil: [#()]
 ]
 
 {
@@ -548,7 +581,7 @@ SRAvatar >> headMarkerColor [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'phkeese 12/14/2026 12:50'
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:58'
 }
 SRAvatar >> initialize [
 
@@ -559,6 +592,7 @@ SRAvatar >> initialize [
 	camera := SRAvatarCamera new.
 	renderer := SRNullRenderer new.
 
+	self haloMode: SRHaloMode forbid.
 	self addChildren: {leftHand. rightHand. camera}.
 	camera
 		addChild: SRSkyBox new;
@@ -749,15 +783,12 @@ SRAvatar >> openContextMenuFor: anObject at: aPosition [
 
 {
 	#category : #menu,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 12:55'
+	#'squeak_changestamp' : 'leo-MCPServer 12/15/2026 17:54'
 }
 SRAvatar >> openMenuForHand: aHand [
 
 	| position |
-	(contextMenu notNil and: [contextMenu isOpen]) ifTrue: [
-		contextMenu remove.
-		contextMenu := nil.
-		^ self].
+	self closeContextMenu ifTrue: [^ self].
 	aHand grabbedObject ifNil: [
 		aHand morphPanelUnderRay ifNotNil: [:panel |
 			(panel acceptsRightClickAt: aHand cursorPoint)
@@ -945,12 +976,21 @@ SRAvatar >> toggleOutOfBody [
 ]
 
 {
-	#category : #accessing,
-	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 19:07'
+	#category : #menu,
+	#'squeak_changestamp' : 'leo-MCPServer 12/15/2026 17:54'
+}
+SRAvatar >> toggleWorldMenuAt: aPosition [
+
+	self closeContextMenu ifFalse: [self openWorldMenuAt: aPosition].
+]
+
+{
+	#category : #'hand tracking',
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:14'
 }
 SRAvatar >> trackedHands [
 
-	^ trackedHands
+	^ handTrackingHands ifNotNil: [:someHands | someHands collect: [:each | each trackedHand]]
 ]
 
 {
@@ -1076,12 +1116,14 @@ SRAvatar >> updateSmoothTurn: deltaTime [
 
 {
 	#category : #'hand tracking',
-	#'squeak_changestamp' : 'leo-MCPServer 11/23/2026 18:19'
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:14'
 }
 SRAvatar >> useControllerHands [
 
-	trackedHands ifNotNil: [:someTrackedHands |
+	self trackedHands ifNotNil: [:someTrackedHands |
 		someTrackedHands do: [:each | self removeChild: each]].
+	self handTrackingHands do: [:each | self removeChild: each].
+	wristMenu ifNotNil: [:menu | self removeChild: menu].
 	self addChildren: self hands.
 	usesTrackedHands := false.
 ]
@@ -1098,12 +1140,13 @@ SRAvatar >> useDefaultLocomotion [
 
 {
 	#category : #'hand tracking',
-	#'squeak_changestamp' : 'leo-MCPServer 11/23/2026 18:19'
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:14'
 }
 SRAvatar >> useTrackedHands [
 
 	self hands do: [:each | self removeChild: each].
-	self addChildren: trackedHands.
+	self addChildren: self trackedHands, self handTrackingHands.
+	self addChild: self wristMenu.
 	usesTrackedHands := true.
 ]
 
@@ -1154,4 +1197,13 @@ SRAvatar >> walkSpeedFactor [
 SRAvatar >> walkSpeedFactor: aNumber [
 
 	walkSpeedFactor := aNumber.
+]
+
+{
+	#category : #'hand tracking',
+	#'squeak_changestamp' : 'leo-MCPServer 12/15/2026 17:05'
+}
+SRAvatar >> wristMenu [
+
+	^ wristMenu ifNil: [wristMenu := SRWristMenu new avatar: self]
 ]

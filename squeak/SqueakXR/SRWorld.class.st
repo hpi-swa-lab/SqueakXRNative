@@ -983,7 +983,7 @@ SRWorld >> doOneCycle [
 
 {
 	#category : #xr,
-	#'squeak_changestamp' : 'leo-MCPServer 11/23/2026 16:15'
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:14'
 }
 SRWorld >> enableHandTracking [
 
@@ -1242,6 +1242,26 @@ SRWorld >> isWorldObject [
 SRWorld >> isXR [
 
 	^ self rendererOrchestrator hasXRRenderer
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'leo-MCPServer 12/15/2026 12:49'
+}
+SRWorld >> isXrHandInteractionAvailable [
+
+	<cdecl: bool 'isXrHandInteractionAvailable' () module: 'squeakxrnative'>
+	^ self externalCallFailed
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'leo-MCPServer 12/15/2026 12:49'
+}
+SRWorld >> isXrHandTrackingAimAvailable [
+
+	<cdecl: bool 'isXrHandTrackingAimAvailable' () module: 'squeakxrnative'>
+	^ self externalCallFailed
 ]
 
 { #category : #accessing }
@@ -1837,7 +1857,7 @@ SRWorld >> startXRWithDesktopUser [
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:14'
 }
 SRWorld >> startXrInput [
 	self log: 'initXrInput'.

@@ -19,12 +19,13 @@ Class {
 		'selectedObject',
 		'tool',
 		'toolPreview',
-		'grabIntersection'
+		'grabIntersection',
+		'trackedHand',
+		'tracked'
 	],
 	#classVars : [
 		'CursorSpecies',
 		'EndRate',
-		'RunLocomotionLast',
 		'SharedTool',
 		'ShowInputDebug',
 		'StartRate',
@@ -87,6 +88,15 @@ SRHand class >> leftIndex [
 SRHand class >> leftRayColor [
 
 	^ Color cyan
+]
+
+{
+	#category : #'instance creation',
+	#'squeak_changestamp' : 'leo-MCPServer 12/16/2026 18:37'
+}
+SRHand class >> new [
+
+	^ super new beController
 ]
 
 {
@@ -221,20 +231,40 @@ SRHand class >> showInputDebug: aBoolean [
 ]
 
 {
+	#category : #'instance creation',
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:18'
+}
+SRHand class >> trackedWithHandIndex: aHandIndex [
+
+	^ super new
+		handIndex: aHandIndex;
+		beTracking;
+		yourself
+]
+
+{
 	#category : #input,
-	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 14:26'
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:14'
 }
 SRHand >> actionsUpdated: aSRActionStates [
 
+	| readiness |
 	self isRight
 		ifTrue: [self inputState updateActionsRight: aSRActionStates]
 		ifFalse: [self inputState updateActionsLeft: aSRActionStates].
 	
 	actionState := aSRActionStates.
-	self updateTransformFromActions: aSRActionStates.
-	
-	self cursor updateActions: aSRActionStates.
-	self updateFirstIntersection.
+	readiness := self inputState aimReady.
+	readiness isJustPressed ifTrue: [self cursor visible: true].
+	readiness isJustReleased ifTrue: [self cursor visible: false].
+	readiness isPressed
+		ifTrue: [
+			self updateTransformFromAimPose.
+			self cursor updateActions: aSRActionStates.
+			self updateFirstIntersection]
+		ifFalse: [
+			"Keeps the target for the frame that releases the trigger, so it receives the release."
+			self trigger isJustReleased ifFalse: [firstIntersection := nil]].
 	self performActions.
 ]
 
@@ -255,6 +285,25 @@ SRHand >> addAction: anSRHandAction [
 SRHand >> addActions: aList [
 
 	aList do: [:action | self addAction: action ]
+]
+
+{
+	#category : #initialization,
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 18:54'
+}
+SRHand >> addControllerBody [
+
+	body := SRCube new
+		scale: 6cm asVector3;
+		ignoreCollision: true;
+		yourself.
+	self addChild: body.
+	self addChild: (SRCube new
+		scale: 4cm@10cm@4cm;
+		rotation: (Quaternion angle: -45 axis: Vector3 right);
+		position: 0@ -5cm@5cm;
+		ignoreCollision: true
+	).
 ]
 
 {
@@ -325,6 +374,29 @@ SRHand >> basicTool: aTool [
 ]
 
 {
+	#category : #initialization,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
+}
+SRHand >> beController [
+
+	tracked := false.
+	self addControllerBody.
+]
+
+{
+	#category : #initialization,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
+}
+SRHand >> beTracking [
+
+	tracked := true.
+	trackedHand := self isLeft
+		ifTrue: [SRTrackedHand left]
+		ifFalse: [SRTrackedHand right].
+	self cursor visible: false.
+]
+
+{
 	#category : #accessing,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/10/2026 18:06'
 }
@@ -353,7 +425,7 @@ SRHand >> collisionGeometry [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese 9/24/2026 14:31'
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 18:54'
 }
 SRHand >> color [
 	^ self isLeft ifTrue: [ Color blue ] ifFalse: [ Color red ].
@@ -514,45 +586,32 @@ SRHand >> highlightSelectedObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'phkeese 12/14/2026 16:58'
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:14'
 }
 SRHand >> initialize [
 
 	super initialize.
-	
-	inputState := SRHandInputState new.
 	actions := OrderedCollection new.
-	
 	self cursor: self class cursorSpecies new.
-	
 	self addActions: {
 		SRSetFocusAction new.
 		SRHighlightTargetsAction new.
-		SROpenHaloOnCursorTargetAction new.
+		SROpenHaloAction new.
 		SROpenMenuAction new.
 		SRGrabAction new.
 		SRSendInputAction new.
 	}.
-	
-	body := SRCube new
-		scale: 6cm asVector3;
-		ignoreCollision: true;
-		yourself.
-	self addChild: body.
-	self addChild: (SRCube new
-		scale: 4cm@10cm@4cm;
-		rotation: (Quaternion angle: -45 axis: Vector3 right);
-		position: 0@ -5cm@5cm;
-		ignoreCollision: true
-	).
 ]
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'lege 8/6/2026 16:47'
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
 }
 SRHand >> inputState [
 
+	inputState ifNil: [
+		inputState := self newInputState.
+		inputState aimReady isPressed ifFalse: [self cursor visible: false]].
 	^ inputState
 ]
 
@@ -597,12 +656,57 @@ SRHand >> morphPanelUnderRay [
 ]
 
 {
+	#category : #input,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
+}
+SRHand >> newInputState [
+
+	^ tracked
+		ifTrue: [self newTrackedInputState]
+		ifFalse: [SRHandInputState new]
+]
+
+{
+	#category : #input,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
+}
+SRHand >> newTrackedInputState [
+
+	| aWorld |
+	aWorld := self world.
+	(aWorld notNil and: [aWorld isXR]) ifFalse: [^ SRNullHandInputAdapter new].
+	aWorld isXrHandInteractionAvailable ifTrue: [^ SRHandInteractionInputAdapter new].
+	aWorld isXrHandTrackingAimAvailable ifTrue: [^ SRHandTrackingAimInputAdapter new].
+	^ SRNullHandInputAdapter new
+]
+
+{
 	#category : #debugging,
 	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:00'
 }
 SRHand >> noteInputEvent: aString [
 
 	lastInputEvent := aString.
+]
+
+{
+	#category : #events,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
+}
+SRHand >> onWorldChanged: oldWorld [
+
+	super onWorldChanged: oldWorld.
+	inputState := nil.
+]
+
+{
+	#category : #events,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
+}
+SRHand >> onWorldStarted [
+
+	super onWorldStarted.
+	inputState := nil.
 ]
 
 {
@@ -781,6 +885,15 @@ SRHand >> topButton [
 ]
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 18:54'
+}
+SRHand >> trackedHand [
+
+	^ trackedHand
+]
+
+{
 	#category : #input,
 	#'squeak_changestamp' : 'lege 8/6/2026 19:05'
 }
@@ -847,12 +960,12 @@ SRHand >> updateToolPreview [
 
 {
 	#category : #input,
-	#'squeak_changestamp' : 'MCPServer (leo) 11/6/2026 16:34'
+	#'squeak_changestamp' : 'leo-MCPServer 12/16/2026 18:14'
 }
-SRHand >> updateTransformFromActions: aSRActionStates [
-	
+SRHand >> updateTransformFromAimPose [
+
 	| pose |
-	pose := aSRActionStates aimPoses at: self handIndex.
+	pose := self inputState aimPose.
 	self translation: pose position;
 		rotation: pose orientation
 ]
