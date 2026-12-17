@@ -42,14 +42,6 @@ SRResizer class >> minimumExtent [
 ]
 
 {
-	#category : #rendering,
-	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 13:42'
-}
-SRResizer >> addHighlight: aColor [
-	"Highlighting the panel would otherwise outline every resizer, even hidden ones."
-]
-
-{
 	#category : #geometry,
 	#'squeak_changestamp' : 'MCPServer 8/12/2026 14:10'
 }

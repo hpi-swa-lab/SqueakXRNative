@@ -14,6 +14,7 @@ Class {
 		'halo',
 		'handIndex',
 		'inputDebugLabel',
+		'inputSink',
 		'inputState',
 		'lastInputEvent',
 		'selectedObject',
@@ -26,6 +27,7 @@ Class {
 	#classVars : [
 		'CursorSpecies',
 		'EndRate',
+		'RunLocomotionLast',
 		'SharedTool',
 		'ShowInputDebug',
 		'StartRate',
@@ -479,12 +481,26 @@ SRHand >> cursorTarget [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 15:01'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:48'
 }
 SRHand >> forget: anSRObject [
 
 	actions do: [:action | action forget: anSRObject].
 	selectedObject == anSRObject ifTrue: [selectedObject := nil].
+	inputSink == anSRObject ifTrue: [inputSink := nil].
+]
+
+{
+	#category : #grabbing,
+	#'squeak_changestamp' : 'SqueakXR-MCPServer 12/17/2026 12:09'
+}
+SRHand >> grab: anSRObject [
+	"As if the squeeze had taken it: it follows this hand until the squeeze is released or the hand forgets it (#forget:). Answers nil when the hand cannot grab."
+	actions do: [:each |
+		(each isKindOf: SRGrabAction) ifTrue: [
+			each prepareGrab: anSRObject; startGrabbing: anSRObject.
+			^ anSRObject]].
+	^ nil
 ]
 
 {
@@ -586,21 +602,44 @@ SRHand >> highlightSelectedObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:14'
+	#'squeak_changestamp' : 'leo 12/17/2026 19:00'
 }
 SRHand >> initialize [
 
 	super initialize.
+	
 	actions := OrderedCollection new.
+	
 	self cursor: self class cursorSpecies new.
+	
 	self addActions: {
 		SRSetFocusAction new.
-		SRHighlightTargetsAction new.
-		SROpenHaloAction new.
+		"TODO: highlighting has been repurposed for halo stuff and is much more intrusive now. If normal operations require highlighting, we need to split this into two separate systems."
+		"SRHighlightTargetsAction new."
+		SRStartHaloSelectionAction new.
 		SROpenMenuAction new.
 		SRGrabAction new.
 		SRSendInputAction new.
 	}.
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:05'
+}
+SRHand >> inputSink [
+	
+	^ inputSink
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:06'
+}
+SRHand >> inputSink: anObject [
+	
+	"Install an input sink to route inputs to (see SRSendInputAction) by default."
+	inputSink := anObject
 ]
 
 {

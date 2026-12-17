@@ -9,7 +9,8 @@ Class {
 		'canvas',
 		'width',
 		'height',
-		'isEditable'
+		'isEditable',
+		'changedArea'
 	],
 	#category : #'SqueakXR-Graphics-Texture',
 	#'squeak_changestamp' : '<historical>'
@@ -41,6 +42,23 @@ SRTextureSourceForm >> bits [
 
 	form unhibernate ifTrue: [self notifyTextureChanged].
 	^ form bits
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'jl-MCPServer 12/17/2026 16:26'
+}
+SRTextureSourceForm >> boundingBox [
+	^ 0 @ 0 extent: width @ height
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'jl-MCPServer 12/17/2026 16:26'
+}
+SRTextureSourceForm >> changedArea [
+	"Uploaded at the next frame; nil when nothing changed since the last upload."
+	^ changedArea
 ]
 
 {
@@ -151,9 +169,10 @@ SRTextureSourceForm >> height [
 
 {
 	#category : #private,
-	#'squeak_changestamp' : 'MCPServer (leo) 10/14/2026 18:33'
+	#'squeak_changestamp' : 'jl-MCPServer 12/17/2026 16:26'
 }
 SRTextureSourceForm >> loadInternalTexture [
+	changedArea := nil.
 
 	internalTexture := RlTexture new
 		id: (Raylib
@@ -167,6 +186,28 @@ SRTextureSourceForm >> loadInternalTexture [
 		format: RlPixelFormat pixelformatUncompressedR8g8b8a8;
 		mipmaps: 1.
 	Raylib setTextureFilterTexture: internalTexture filter: RlTextureFilter textureFilterBilinear.
+]
+
+{
+	#category : #updating,
+	#'squeak_changestamp' : 'jl-MCPServer 12/17/2026 16:26'
+}
+SRTextureSourceForm >> notifyTextureChanged [
+	changedArea := self boundingBox.
+	super notifyTextureChanged.
+]
+
+{
+	#category : #updating,
+	#'squeak_changestamp' : 'jl-MCPServer 12/17/2026 16:26'
+}
+SRTextureSourceForm >> notifyTextureChangedIn: aRectangle [
+	"Only the changed area is uploaded, merged with other changes before the next frame."
+	| area |
+	area := (aRectangle origin floor corner: aRectangle corner ceiling) intersect: self boundingBox.
+	area hasPositiveExtent ifFalse: [^ self].
+	changedArea := changedArea ifNil: [area] ifNotNil: [changedArea merge: area].
+	super notifyTextureChanged.
 ]
 
 {
@@ -193,10 +234,42 @@ SRTextureSourceForm >> setWidth: w height: h [
 
 {
 	#category : #private,
-	#'squeak_changestamp' : 'MCPServer (leo) 10/14/2026 18:33'
+	#'squeak_changestamp' : 'jl-MCPServer 12/17/2026 16:26'
 }
 SRTextureSourceForm >> updateInternalTexture [
+	| area |
+	self bits.
+	area := changedArea ifNil: [self boundingBox].
+	changedArea := nil.
+	area hasPositiveExtent ifFalse: [^ self].
+	area = self boundingBox ifTrue: [^ self uploadAll].
+	self upload: area.
+]
 
+{
+	#category : #private,
+	#'squeak_changestamp' : 'jl-MCPServer 12/17/2026 16:26'
+}
+SRTextureSourceForm >> upload: aRectangle [
+	"A full upload of a 3040 x 4064 pen note is 47 MB, once per drawn frame."
+	| part |
+	part := Form extent: aRectangle extent depth: 32.
+	part copy: part boundingBox from: aRectangle origin in: form rule: Form over.
+	Raylib
+		rlUpdateTextureId: internalTexture id
+		offsetX: aRectangle left
+		offsetY: aRectangle top
+		width: aRectangle width
+		height: aRectangle height
+		format: RlPixelFormat pixelformatUncompressedR8g8b8a8
+		data: part bits.
+]
+
+{
+	#category : #private,
+	#'squeak_changestamp' : 'jl-MCPServer 12/17/2026 16:26'
+}
+SRTextureSourceForm >> uploadAll [
 	Raylib
 		rlUpdateTextureId: internalTexture id
 		offsetX: 0

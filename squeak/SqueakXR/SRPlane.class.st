@@ -173,6 +173,17 @@ SRPlane >> planeUp [
 ]
 
 {
+	#category : #'texture coordinates',
+	#'squeak_changestamp' : 'phkeese 12/15/2026 16:10'
+}
+SRPlane >> renderHighlightOn: aRenderer color: aColor [
+
+	| xform |
+	xform := self globalTransform * (Matrix4x4 withScale: 1@10cm@1).
+	aRenderer renderCubeTransformed: xform withColor: aColor
+]
+
+{
 	#category : #accessing,
 	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:54'
 }

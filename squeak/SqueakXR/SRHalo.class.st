@@ -25,6 +25,9 @@ Class {
 		'targetLocalPoint',
 		'frozen'
 	],
+	#classVars : [
+		'SelectionSpecies'
+	],
 	#category : #'SqueakXR-Halo',
 	#'squeak_changestamp' : 'phkeese 9/29/2026 14:38'
 }
@@ -94,11 +97,13 @@ SRHalo class >> lineOfSightFor: globalPoint in: aWorld [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 11/16/2026 16:00'
+	#'squeak_changestamp' : 'phkeese 12/16/2026 18:57'
 }
 SRHalo class >> menuEntries [ 
 
 	<xrMenuEntries>
+	| items |
+	items := OrderedCollection new.
 	^self subclasses collect: [:sc |
 		SRMenuEntry new
 			setPath: #(world preferences halo)
@@ -109,6 +114,28 @@ SRHalo class >> menuEntries [
 			keepOpen: true;
 			yourself
 		]
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:45'
+}
+SRHalo class >> selectionSpecies [
+	<preference: 'Halo Selection Species'
+		category: 'SqueakXR'
+		description: 'SRHaloSelector subclass to use'
+		type: #String>
+		^ SelectionSpecies ifNil: [ SelectionSpecies := SRDefaultHaloSelector ]
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:22'
+}
+SRHalo class >> selectionSpecies: aClass [
+	
+	self assert: (SRHaloSelector allSubclasses includes: aClass).
+	SelectionSpecies := aClass
 ]
 
 {
@@ -198,11 +225,14 @@ SRHalo >> hand [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese 10/30/2026 17:30'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:06'
 }
 SRHalo >> hand: aHand [
 	hand := aHand.
-	hand ifNotNil: [:hand | hand halo: self ]
+	hand ifNotNil: [:hand | hand 
+		halo: self;
+		inputSink: self
+	]
 ]
 
 {

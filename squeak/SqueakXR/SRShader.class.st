@@ -111,6 +111,15 @@ SRShader class >> hasCachedShader: aName [
 ]
 
 {
+	#category : #'class initialization',
+	#'squeak_changestamp' : 'SqueakXR-MCPServer 12/17/2026 13:39'
+}
+SRShader class >> initialize [
+	"Native handles saved with the image belong to the previous process; they must be gone before SRWorld renders."
+	Smalltalk addToStartUpList: self before: SRWorld.
+]
+
+{
 	#category : #'instance creation',
 	#'squeak_changestamp' : 'MCPServer (leo) 11/2/2026 15:54'
 }

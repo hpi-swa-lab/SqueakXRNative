@@ -217,14 +217,23 @@ SRFrame >> renderObjects [
 
 {
 	#category : #processing,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 15:34'
+	#'squeak_changestamp' : 'phkeese 12/15/2026 16:48'
 }
 SRFrame >> renderObjects: aCollection on: aRenderer [
 	"The index lives in the frame: a retry, or a process resuming this frame, goes on after the object that failed."
 
-	[[renderIndex < aCollection size] whileTrue: [
+	| highlightStrength |
+	highlightStrength := SRWorld highlightStrength.
+	[[renderIndex < aCollection size] whileTrue: [ | object |
 		renderIndex := renderIndex + 1.
-		(aCollection at: renderIndex) renderOn: aRenderer]]
+		object := aCollection at: renderIndex.
+		object visible ifTrue: [
+			object renderOn: aRenderer.
+		].
+		object highlightColor ifNotNil: [:color |
+			object renderHighlightOn: aRenderer color: (color alpha: color alpha * highlightStrength).
+			object removeHighlights.
+		]]]
 		on: self class exceptionSet
 		do: [:error |
 			(aCollection at: renderIndex) badRender: true.

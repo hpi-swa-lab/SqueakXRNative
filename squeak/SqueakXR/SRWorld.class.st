@@ -30,10 +30,12 @@ Class {
 	#classVars : [
 		'Current',
 		'ForcedScavenges',
+		'FrameCount',
 		'FrameStartEdenPercent',
 		'HaloAnchorMode',
 		'HaloDistance',
 		'HaloSpecies',
+		'HighlightStrength',
 		'HolodeckFloor',
 		'KeyDict',
 		'LogFPS',
@@ -321,6 +323,16 @@ SRWorld class >> ensureRenderFrame: world deltaTime: deltaTime [
 ]
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 16:46'
+}
+SRWorld class >> frameCount [
+	"Frames completed since the image started; read by SWAProcessSampler."
+
+	^ FrameCount ifNil: [0]
+]
+
+{
 	#category : #preferences,
 	#'squeak_changestamp' : 'phkeese 11/4/2026 16:49'
 }
@@ -378,6 +390,27 @@ SRWorld class >> haloSpecies [
 }
 SRWorld class >> haloSpecies: aClass [
 	HaloSpecies := aClass
+]
+
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese 12/15/2026 16:16'
+}
+SRWorld class >> highlightStrength [
+	<preference: 'Highlight Strength'
+		category: 'SqueakXR'
+		description: 'Alpha factor for highlight rendering, range 0-1 with 1 being full strength.'
+		type: #Number>
+	^ HighlightStrength ifNil: [HighlightStrength := 0.5]
+]
+
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese 12/15/2026 16:16'
+}
+SRWorld class >> highlightStrength: aNumber [
+
+	HighlightStrength := aNumber min: 1.0 max: 0.0
 ]
 
 {
@@ -734,7 +767,7 @@ SRWorld >> actingAvatar [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese-MCPServer 12/14/2026 16:16'
+	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
 }
 SRWorld >> actingOrFirstAvatar [
 
@@ -955,7 +988,7 @@ SRWorld >> defaultAvatar [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo 11/16/2026 14:04'
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 16:46'
 }
 SRWorld >> doOneCycle [
 
@@ -967,6 +1000,7 @@ SRWorld >> doOneCycle [
 	startTime := DateAndTime now.
 	deltaTime := ((startTime - lastFrameTime) asNanoSeconds / 1e9) asFloat.
 	lastFrameTime := startTime.
+	FrameCount := (FrameCount ifNil: [0]) + 1.
 	
 	self class logFPS ifTrue: [
 		secondStart ifNil: [secondStart := DateAndTime now].
@@ -1131,7 +1165,7 @@ SRWorld >> initXrInput [
 
 {
 	#category : #initializing,
-	#'squeak_changestamp' : 'phkeese 12/14/2026 12:50'
+	#'squeak_changestamp' : 'jl 12/15/2026 13:54'
 }
 SRWorld >> initialize [
 
@@ -1989,9 +2023,9 @@ SRWorld >> visualEnvironment: aVisualEnvironment [
 
 {
 	#category : #cache,
-	#'squeak_changestamp' : 'phkeese 12/14/2026 12:55'
+	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
 }
-SRWorld >> wantsHalo [ 
+SRWorld >> wantsHalo [
 
 	^ false
 ]

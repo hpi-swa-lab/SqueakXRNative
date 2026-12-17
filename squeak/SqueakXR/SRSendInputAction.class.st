@@ -51,27 +51,22 @@ SRSendInputAction >> dismissPopUpMenusFor: target [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'MCPServer (jl) 11/18/2026 18:51'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:03'
 }
-SRSendInputAction >> run: inputState [ 
+SRSendInputAction >> eventsFor: inputState targeting: target at: point [
 
-	"I send any inputs to the first target."
-	| events point target |
-	
-	target := self hand cursorTarget.
-	point := self hand cursorPoint.
-	
-	self sendEnterEventsTo: target at: point.
-	inputState trigger isJustPressed ifTrue: [self dismissPopUpMenusFor: target].
-	target ifNil: [ ^ true ].
-	
+	"Builds a list of actions to send (not including enter/leave) to a given target."
+	| events |
 	events := OrderedCollection new.
-	events add: (SRInputEventCursorMove new
-		target: target;
-		point: point;
-		hand: self hand
-	).
-	
+	target ifNotNil: [
+		"Move only makes sense when moving across something."
+		events add: (SRInputEventCursorMove new
+			target: target;
+			point: point;
+			hand: self hand
+		).
+	].
+
 	"Button events."
 	#(#trigger #squeeze #topButton #bottomButton #menuButton) do: [ :button |
 		| state |
@@ -95,10 +90,44 @@ SRSendInputAction >> run: inputState [
 		event
 			target: target;
 			point: point.
-		target handleInput: event.
+	].
+	^ events
+	
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'phkeese 12/17/2026 16:05'
+}
+SRSendInputAction >> run: inputState [ 
+
+	"I convert the input state to events and send them to the active input sink and any leftovers to the target."
+	| events point target anyClaimed mySink otherSink |
+	
+	target := self hand cursorTarget.
+	point := self hand cursorPoint.
+	events := self eventsFor: inputState targeting: target at: point.
+	
+	self sendEnterEventsTo: target at: point.
+	
+	inputState trigger isJustPressed ifTrue: [self dismissPopUpMenusFor: target].
+	
+	anyClaimed := false.
+	mySink := self hand inputSink.
+	otherSink := self hand otherHand inputSink.
+	events do: [:each |
+		mySink ifNotNil: [ mySink handleInput: each ].
+		(each handled not and: [ otherSink notNil ]) ifTrue: [
+			otherSink handleInput: each
+		].
+		(each handled not and: [ target notNil ]) ifTrue: [
+			target handleInput: each
+		].
+	
+		anyClaimed := anyClaimed or: each handled.
 	].
 	
-	^ true
+	^ anyClaimed not
 ]
 
 {

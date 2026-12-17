@@ -13,6 +13,15 @@ Class {
 }
 
 {
+	#category : #'class initialization',
+	#'squeak_changestamp' : 'SqueakXR-MCPServer 12/17/2026 13:39'
+}
+SRMesh class >> initialize [
+	"Native handles saved with the image belong to the previous process; they must be gone before SRWorld renders."
+	Smalltalk addToStartUpList: self before: SRWorld.
+]
+
+{
 	#category : #'system startup',
 	#'squeak_changestamp' : 'MCPServer (jl) 11/5/2026 11:38'
 }
