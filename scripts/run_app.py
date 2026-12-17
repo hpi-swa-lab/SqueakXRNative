@@ -3,7 +3,8 @@
 
   r  (re)launch the app          s  stop the app
   c  clear the log               f  follow (jump to end of log)
-  h  toggle HTTP request lines   q  quit (stops app, removes reverse, stops server)
+  h  toggle HTTP request lines   b  reboot the device
+  q  quit (stops app, removes reverse, stops server)
 
 The device is polled every second. Whenever it (re)appears and has finished
 booting, `adb reverse` is (re)applied. Any adb failure (unplug, reboot, computer
@@ -101,6 +102,7 @@ class DevApp(App):
         Binding("c", "clear_log", "Clear"),
         Binding("f", "follow", "Follow"),
         Binding("h", "toggle_http", "HTTP lines"),
+        Binding("b", "reboot", "Reboot device"),
         Binding("q", "shutdown", "Quit"),
         Binding("ctrl+c", "shutdown", "Quit", show=False, priority=True),
         Binding("ctrl+q", "shutdown", "Quit", show=False, priority=True),
@@ -121,6 +123,7 @@ class DevApp(App):
         self.app_state = "stopped"  # stopped | starting | running
         self.app_pid: str | None = None
         self.show_http = True
+        self.rebooting = False
 
         self.session_task: asyncio.Task | None = None
         self.watch_task: asyncio.Task | None = None
@@ -137,6 +140,7 @@ class DevApp(App):
         with Horizontal(id="buttons"):
             yield Button("(Re)launch", id="relaunch", variant="success")
             yield Button("Stop app", id="stop_app", variant="warning")
+            yield Button("Reboot device", id="reboot")
             yield Button("Clear log", id="clear_log")
             yield Button("Quit", id="shutdown", variant="error")
         yield RichLog(id="log", max_lines=self.args.max_lines, wrap=True, auto_scroll=True)
@@ -236,6 +240,12 @@ class DevApp(App):
         tick = 0
         while True:
             ready = await self.check_device()
+            if self.rebooting:
+                # Ignore the device until it has actually gone down.
+                if not ready:
+                    self.rebooting = False
+                ready = False
+                self.device_error = "rebooting"
             if ready and not self.device_ready:
                 self.device_ready = True
                 self.info("Device connected")
@@ -358,6 +368,28 @@ class DevApp(App):
                     self.info("App stopped")
                 except AdbError as e:
                     self.error(f"force-stop failed: {e}")
+
+    async def action_reboot(self) -> None:
+        if self.shutting_down:
+            return
+        if not self.device_ready:
+            self.error("No device ready")
+            return
+        async with self.launch_lock:
+            await self.end_session()
+            self.info("Rebooting device…", style="bold yellow")
+            try:
+                rc, out = await adb("reboot", timeout=10)
+            except AdbError as e:
+                rc, out = 1, str(e)
+            if rc != 0:
+                self.error(f"Reboot failed: {out}")
+                return
+            self.rebooting = True
+            self.device_ready = False
+            self.reverse_ok = False
+            self.device_error = "rebooting"
+            self.update_status()
 
     def action_clear_log(self) -> None:
         self.query_one(RichLog).clear()
