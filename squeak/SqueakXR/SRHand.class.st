@@ -17,7 +17,6 @@ Class {
 		'inputSink',
 		'inputState',
 		'lastInputEvent',
-		'openHaloAction',
 		'selectedObject',
 		'tool',
 		'toolPreview',
@@ -517,7 +516,7 @@ SRHand >> highlightSelectedObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'phkeese 12/16/2026 19:07'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 16:04'
 }
 SRHand >> initialize [
 
@@ -532,7 +531,7 @@ SRHand >> initialize [
 		SRSetFocusAction new.
 		"TODO: highlighting has been repurposed for halo stuff and is much more intrusive now. If normal operations require highlighting, we need to split this into two separate systems."
 		"SRHighlightTargetsAction new."
-		openHaloAction := SROpenHaloOnCursorTargetAction new.
+		SRStartHaloSelectionAction new.
 		SROpenMenuAction new.
 		SRGrabAction new.
 		SRSendInputAction new.
@@ -626,19 +625,6 @@ SRHand >> morphPanelUnderRay [
 SRHand >> noteInputEvent: aString [
 
 	lastInputEvent := aString.
-]
-
-{
-	#category : #events,
-	#'squeak_changestamp' : 'phkeese 12/16/2026 19:15'
-}
-SRHand >> openHaloActionChanged [
-
-	"Called by SRHalo selectionSpecies: to immediately update all instances of the hand."
-	| newAction |
-	newAction := SRHalo selectionSpecies new
-		hand: self.
-	openHaloAction become: newAction.
 ]
 
 {

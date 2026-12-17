@@ -118,27 +118,24 @@ SRHalo class >> menuEntries [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 12/17/2026 14:27'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:45'
 }
 SRHalo class >> selectionSpecies [
 	<preference: 'Halo Selection Species'
 		category: 'SqueakXR'
-		description: 'SROpenHaloAction subclass to use'
+		description: 'SRHaloSelector subclass to use'
 		type: #String>
 		^ SelectionSpecies ifNil: [ SelectionSpecies := SRDefaultHaloSelector ]
 ]
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 12/17/2026 14:20'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:22'
 }
 SRHalo class >> selectionSpecies: aClass [
 	
-	self assert: (SRHaloSelectorAction allSubclasses includes: aClass).
-	SelectionSpecies := aClass.
-	SRHand allInstancesDo: [:each |
-		each openHaloActionChanged 
-	]
+	self assert: (SRHaloSelector allSubclasses includes: aClass).
+	SelectionSpecies := aClass
 ]
 
 {

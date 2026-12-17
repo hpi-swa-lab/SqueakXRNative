@@ -1055,6 +1055,15 @@ SRObject >> isHalo [
 ]
 
 {
+	#category : #transforms,
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:36'
+}
+SRObject >> isHaloSelector [
+
+	^false
+]
+
+{
 	#category : #testing,
 	#'squeak_changestamp' : 'lege 7/20/2026 18:51'
 }
