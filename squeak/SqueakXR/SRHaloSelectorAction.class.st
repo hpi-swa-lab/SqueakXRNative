@@ -1,25 +1,25 @@
 "
-A SROpenHaloAction is an abstract action which opens a halo in the world.
+A SRHaloSelectorAction is an abstract action which selects a halo target in the world.
 The way it chooses this target is left to its subclasses.
 
 Instance Variables
 
 "
 Class {
-	#name : #SROpenHaloAction,
+	#name : #SRHaloSelectorAction,
 	#superclass : #SRHandAction,
 	#instVars : [
 		'active'
 	],
 	#category : #'SqueakXR-Halo',
-	#'squeak_changestamp' : 'phkeese 12/14/2026 16:10'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 14:21'
 }
 
 {
 	#category : #'as yet unclassified',
 	#'squeak_changestamp' : 'phkeese 12/16/2026 18:58'
 }
-SROpenHaloAction class >> menuEntries [ 
+SRHaloSelectorAction class >> menuEntries [ 
 
 	<xrMenuEntries>
 	| items |
@@ -40,7 +40,7 @@ SROpenHaloAction class >> menuEntries [
 	#category : #activation,
 	#'squeak_changestamp' : 'phkeese 12/14/2026 16:46'
 }
-SROpenHaloAction >> activate [
+SRHaloSelectorAction >> activate [
 
 	self active: true
 ]
@@ -49,7 +49,7 @@ SROpenHaloAction >> activate [
 	#category : #accessing,
 	#'squeak_changestamp' : 'phkeese 12/14/2026 16:30'
 }
-SROpenHaloAction >> active [ 
+SRHaloSelectorAction >> active [ 
 
 	^active 
 ]
@@ -58,7 +58,7 @@ SROpenHaloAction >> active [
 	#category : #accessing,
 	#'squeak_changestamp' : 'phkeese 12/14/2026 16:32'
 }
-SROpenHaloAction >> active: aBool [
+SRHaloSelectorAction >> active: aBool [
 
 	active == aBool ifTrue: [^self].
 	aBool 
@@ -71,7 +71,7 @@ SROpenHaloAction >> active: aBool [
 	#category : #activation,
 	#'squeak_changestamp' : 'phkeese 12/14/2026 16:46'
 }
-SROpenHaloAction >> deactivate [
+SRHaloSelectorAction >> deactivate [
 
 	self active: false
 ]
@@ -80,7 +80,7 @@ SROpenHaloAction >> deactivate [
 	#category : #activation,
 	#'squeak_changestamp' : 'phkeese 12/14/2026 16:26'
 }
-SROpenHaloAction >> onActivate [
+SRHaloSelectorAction >> onActivate [
 
 	"Called when this action becomes active.
 	Before this call, subclasses should not capture input or render targeting gizmos."
@@ -90,7 +90,7 @@ SROpenHaloAction >> onActivate [
 	#category : #activation,
 	#'squeak_changestamp' : 'phkeese 12/14/2026 16:26'
 }
-SROpenHaloAction >> onDeactivate [
+SRHaloSelectorAction >> onDeactivate [
 
 	"Called when this action becomes inactive.
 	After this call, subclasses should not capture input or render targeting gizmos."
@@ -100,7 +100,7 @@ SROpenHaloAction >> onDeactivate [
 	#category : #actions,
 	#'squeak_changestamp' : 'phkeese 12/14/2026 16:13'
 }
-SROpenHaloAction >> openHalo [ 
+SRHaloSelectorAction >> openHalo [ 
 
 	"Open a halo on my current target if there is one, or close any open halos if there is no target."
 	^ self subclassResponsibility 
@@ -110,7 +110,7 @@ SROpenHaloAction >> openHalo [
 	#category : #accessing,
 	#'squeak_changestamp' : 'phkeese 12/14/2026 16:11'
 }
-SROpenHaloAction >> target [
+SRHaloSelectorAction >> target [
 
 	"Answer the current target, e.g. the object the halo will actually be opened on."
 	^ self subclassResponsibility

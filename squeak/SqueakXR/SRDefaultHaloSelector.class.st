@@ -1,21 +1,21 @@
 "
-A SROpenHaloOnCursorTargetAction is an action to open the halo on the current cursor target.
+A SRCursorHaloSelector is an action to open the halo on the current cursor target.
 
 Instance Variables
 
 "
 Class {
-	#name : #SROpenHaloOnCursorTargetAction,
-	#superclass : #SROpenHaloAction,
+	#name : #SRDefaultHaloSelector,
+	#superclass : #SRHaloSelectorAction,
 	#category : #'SqueakXR-Halo',
-	#'squeak_changestamp' : 'phkeese 12/14/2026 16:44'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 14:24'
 }
 
 {
 	#category : #actions,
 	#'squeak_changestamp' : 'phkeese 12/14/2026 17:00'
 }
-SROpenHaloOnCursorTargetAction >> openHalo [
+SRDefaultHaloSelector >> openHalo [
 
 	self target ifNil: [ self hand haloState closeHalo ]
 		ifNotNil: [:target |
@@ -34,7 +34,7 @@ SROpenHaloOnCursorTargetAction >> openHalo [
 	#category : #actions,
 	#'squeak_changestamp' : 'phkeese 12/14/2026 16:59'
 }
-SROpenHaloOnCursorTargetAction >> run: inputState [ 
+SRDefaultHaloSelector >> run: inputState [ 
 
 	inputState bottomButton isJustPressed ifTrue: [
 		self openHalo.
@@ -47,7 +47,7 @@ SROpenHaloOnCursorTargetAction >> run: inputState [
 	#category : #accessing,
 	#'squeak_changestamp' : 'phkeese 12/14/2026 16:55'
 }
-SROpenHaloOnCursorTargetAction >> target [ 
+SRDefaultHaloSelector >> target [ 
 
 	^ SRHalo findHaloTargetStartingAt: self hand cursorTarget
 ]
