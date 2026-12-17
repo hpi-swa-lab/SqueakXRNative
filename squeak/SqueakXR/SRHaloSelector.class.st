@@ -34,10 +34,9 @@ SRHaloSelector >> isHaloSelector [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 12/17/2026 16:09'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 16:40'
 }
 SRHaloSelector >> onWorldChanged: oldWorld [
 
-	Transcript showln: '', self, ' starting halo selection...'.
 	self hand ifNotNil: [:hand | hand inputSink: self]
 ]
