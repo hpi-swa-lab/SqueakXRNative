@@ -418,6 +418,19 @@ SRHand >> forget: anSRObject [
 ]
 
 {
+	#category : #grabbing,
+	#'squeak_changestamp' : 'SqueakXR-MCPServer 12/17/2026 12:09'
+}
+SRHand >> grab: anSRObject [
+	"As if the squeeze had taken it: it follows this hand until the squeeze is released or the hand forgets it (#forget:). Answers nil when the hand cannot grab."
+	actions do: [:each |
+		(each isKindOf: SRGrabAction) ifTrue: [
+			each prepareGrab: anSRObject; startGrabbing: anSRObject.
+			^ anSRObject]].
+	^ nil
+]
+
+{
 	#category : #accessing,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 13:42'
 }
