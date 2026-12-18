@@ -371,6 +371,14 @@ SRGizmoPainter >> renderInSecondPass [
 
 {
 	#category : #rendering,
+	#'squeak_changestamp' : 'phkeese 12/18/2026 15:12'
+}
+SRGizmoPainter >> renderMiniOn: aSRRenderer [
+
+]
+
+{
+	#category : #rendering,
 	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:47'
 }
 SRGizmoPainter >> renderOn: aSRRenderer [
