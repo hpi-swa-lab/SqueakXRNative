@@ -51,7 +51,7 @@ SRSendInputAction >> dismissPopUpMenusFor: target [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 12/17/2026 15:03'
+	#'squeak_changestamp' : 'leo-MCPServer 12/18/2026 14:39'
 }
 SRSendInputAction >> eventsFor: inputState targeting: target at: point [
 
@@ -68,23 +68,20 @@ SRSendInputAction >> eventsFor: inputState targeting: target at: point [
 	].
 
 	"Button events."
-	#(#trigger #squeeze #topButton #bottomButton #menuButton) do: [ :button |
+	inputState buttonNames do: [ :button |
 		| state |
 		state := inputState perform: button.
 		state isJustPressed ifTrue: [ events add: (self buttonEventPressed: true for: button) ].
 		state isJustReleased ifTrue: [ events add: (self buttonEventPressed: false for: button) ].
 	].
 
-	#(#joystick #trigger #squeeze) do: [ :axis | 
+	inputState axisNames do: [ :axis | 
 		| value |
 		value := (inputState perform: axis) value.
 		value isZero ifFalse: [ 
 			events add: (self analogEventValue: value for: axis)
 		].
 	].
-
-	inputState wheel isZero ifFalse: [
-		events add: (self analogEventValue: inputState wheel for: #wheel)].
 	
 	events do: [:event |
 		event
