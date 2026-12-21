@@ -126,11 +126,13 @@ SRCube >> isCube [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese 12/15/2026 15:36'
+	#'squeak_changestamp' : 'phkeese 12/21/2026 19:29'
 }
 SRCube >> renderHighlightOn: aRenderer color: aColor [
 
-	aRenderer renderCubeTransformed: self globalTransform withColor: aColor
+	| xform |
+	xform := self globalTransform * (Matrix4x4 withScale: 1.1 asVector3).
+	aRenderer renderCubeTransformed: xform withColor: aColor
 ]
 
 {

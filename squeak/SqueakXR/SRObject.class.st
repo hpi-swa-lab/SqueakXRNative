@@ -195,12 +195,15 @@ SRObject >> addHalo: anInputEvent [
 
 {
 	#category : #rendering,
-	#'squeak_changestamp' : 'phkeese 12/15/2026 15:02'
+	#'squeak_changestamp' : 'phkeese 12/21/2026 19:28'
 }
 SRObject >> addHighlight: aColor [
 	
 	"Add a highlight to the list of highlights for this object."
-	highlights add: aColor
+	highlights add: aColor.
+	self children do: [:each |
+		each addHighlight: aColor
+	]
 ]
 
 {
@@ -1648,14 +1651,11 @@ SRObject >> removedChild: aSRObject [
 
 {
 	#category : #rendering,
-	#'squeak_changestamp' : 'phkeese 12/15/2026 15:47'
+	#'squeak_changestamp' : 'phkeese 12/21/2026 19:28'
 }
 SRObject >> renderHighlightOn: aRenderer color: aColor [
 
 	"Called during rendering (after renderOn) to render a highlight for this object using aRenderer."
-	self childrenDo: [:each |
-		each renderHighlightOn: aRenderer color: aColor
-	]
 ]
 
 {
