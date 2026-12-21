@@ -1648,7 +1648,7 @@ SRWorld >> runPendingBetweenFrameActions [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 11/16/2026 15:38'
+	#'squeak_changestamp' : 'phkeese 12/21/2026 18:59'
 }
 SRWorld >> runStartScript [
 
@@ -1737,6 +1737,8 @@ SRWorld >> runStartScript [
 	
 	self addChild: (SRHaloConfigMenu new
 		position: -2@1@ -2)."
+
+	self addChild: SRHaloPlayground new.
 
 	"{Color red. Color green. Color blue} withIndexDo: [:col :i |
 	self addChild: (SRMorphPanel new
