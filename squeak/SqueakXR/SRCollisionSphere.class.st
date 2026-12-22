@@ -8,6 +8,24 @@ Class {
 	#category : #'SqueakXR-Collisions'
 }
 
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRCollisionSphere >> boundingCenter [
+
+	^ self center
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/30/2026 16:37'
+}
+SRCollisionSphere >> boundingRadius [
+
+	^ self radius
+]
+
 { #category : #accessing }
 SRCollisionSphere >> center [
 
@@ -18,6 +36,15 @@ SRCollisionSphere >> center [
 SRCollisionSphere >> center: aVector3 [
 
 	center := aVector3
+]
+
+{
+	#category : #'collisions - private',
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/25/2026 16:30'
+}
+SRCollisionSphere >> closestPointToMissedRay: aRay [
+
+	^ self center + (((aRay closestPointTo: self center) - self center) normalized * self radius)
 ]
 
 {

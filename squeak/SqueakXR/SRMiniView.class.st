@@ -2,14 +2,33 @@ Class {
 	#name : #SRMiniView,
 	#superclass : #SRObject,
 	#instVars : [
-		'subtree'
+		'subtree',
+		'center'
 	],
 	#category : #'SqueakXR-Halo'
 }
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/2/2026 14:50'
+}
+SRMiniView >> center [
+
+	^ center ifNil: [self subtree]
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/2/2026 14:50'
+}
+SRMiniView >> center: anSRObject [
+
+	center := anSRObject
+]
+
+{
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo 11/6/2026 16:17'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/2/2026 14:50'
 }
 SRMiniView >> miniTransform [ 
 
@@ -21,7 +40,7 @@ SRMiniView >> miniTransform [
 	| xform |
 	xform := self globalTransform.
 	self subtree ifNotNil: [:top | | invT invR invS |
-		invT := Matrix4x4 withOffset: top globalTranslation negated.
+		invT := Matrix4x4 withOffset: self center globalTranslation negated.
 		invR := top globalRotation inverse asMatrix4x4.
 		invS := Matrix4x4 withScale: 1 / (top globalScale max asVector3).
 		xform := xform * invS * invR * invT

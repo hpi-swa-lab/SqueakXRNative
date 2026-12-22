@@ -11,7 +11,9 @@ Class {
 		'joystick',
 		'trigger',
 		'squeeze',
-		'wheel'
+		'wheel',
+		'aimPose',
+		'aimReady'
 	],
 	#classVars : [
 		'GrabPressThreshold',
@@ -67,6 +69,33 @@ SRHandInputState class >> grabReleaseThreshold: aNumber [
 
 {
 	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 12/16/2026 18:14'
+}
+SRHandInputState >> aimPose [
+
+	^ aimPose
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 12/16/2026 18:22'
+}
+SRHandInputState >> aimReady [
+
+	^ aimReady
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 18:36'
+}
+SRHandInputState >> axisNames [
+
+	^ #(#joystick #trigger #squeeze #wheel)
+]
+
+{
+	#category : #accessing,
 	#'squeak_changestamp' : 'lege 8/5/2026 17:49'
 }
 SRHandInputState >> bottomButton [
@@ -75,14 +104,24 @@ SRHandInputState >> bottomButton [
 ]
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 18:36'
+}
+SRHandInputState >> buttonNames [
+
+	^ #(#trigger #squeeze #topButton #bottomButton #menuButton)
+]
+
+{
 	#category : #initialization,
-	#'squeak_changestamp' : 'MCPServer (jl) 11/13/2026 15:45'
+	#'squeak_changestamp' : 'leo-MCPServer 12/16/2026 18:22'
 }
 SRHandInputState >> initialize [
 
 	topButton := SRInputButtonState new.
 	bottomButton := SRInputButtonState new.
 	menuButton := SRInputButtonState new.
+	aimReady := SRInputButtonState new isPressed: true; yourself.
 	joystick := SRInputDualAxisState new.
 	wheel := 0.
 	trigger := SRInputFloatState new.
@@ -162,13 +201,15 @@ SRHandInputState >> trigger [
 
 {
 	#category : #updating,
-	#'squeak_changestamp' : 'MCPServer (jl) 11/13/2026 15:45'
+	#'squeak_changestamp' : 'leo-MCPServer 12/16/2026 18:22'
 }
 SRHandInputState >> updateActionsCommon: actionStates handIndex: handIndex [
 
 	self trigger updateValue: (actionStates triggers at: handIndex).
 	self squeeze updateValue: (actionStates squeeze at: handIndex).
 	wheel := 0.
+	aimPose := actionStates aimPoses at: handIndex.
+	aimReady isPressed: true.
 	self joystick
 		horizontal: (actionStates thumbstickX at: handIndex);
 		vertical: (actionStates thumbstickY at: handIndex).
@@ -208,6 +249,18 @@ SRHandInputState >> updateDesktopTrigger: aTrigger squeeze: aSqueeze topButton: 
 	trigger updateValue: aTrigger.
 	squeeze updateValue: aSqueeze.
 	topButton isPressed: aBoolean.
+]
+
+{
+	#category : #updating,
+	#'squeak_changestamp' : 'phkeese 12/7/2026 16:16'
+}
+SRHandInputState >> updateDesktopTrigger: aTrigger squeeze: aSqueeze topButton: aBoolean bottomButton: bottom [
+
+	trigger updateValue: aTrigger.
+	squeeze updateValue: aSqueeze.
+	topButton isPressed: aBoolean.
+	bottomButton isPressed: bottom.
 ]
 
 {

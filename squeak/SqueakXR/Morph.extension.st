@@ -38,6 +38,24 @@ Morph >> openInXRWorld [
 
 {
 	#category : #'*SqueakXR-morphic',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:55'
+}
+Morph >> paneBounds [
+
+	^ {self bounds}
+]
+
+{
+	#category : #'*SqueakXR-morphic',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 15:55'
+}
+Morph >> primaryPaneBounds [
+
+	^ self paneBounds first
+]
+
+{
+	#category : #'*SqueakXR-morphic',
 	#'squeak_changestamp' : 'MCPServer 8/10/2026 13:54'
 }
 Morph >> setInMorphPanel: aBoolean [

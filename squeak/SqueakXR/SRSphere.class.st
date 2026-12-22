@@ -36,6 +36,17 @@ SRSphere >> initialize [
 	self color: Color red.
 ]
 
+{
+	#category : #rendering,
+	#'squeak_changestamp' : 'phkeese 12/21/2026 19:28'
+}
+SRSphere >> renderHighlightOn: aRenderer color: aColor [
+
+		| xform |
+	xform := self globalTransform * (Matrix4x4 withScale: 1.1 asVector3).
+	aRenderer renderSphereTransformed:  xform withColor: aColor
+]
+
 { #category : #rendering }
 SRSphere >> renderOn: aSRRenderer [
 

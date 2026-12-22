@@ -14,6 +14,16 @@ Class {
 
 {
 	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/17/2026 16:25'
+}
+SRTextureSourceFormTest >> afterAnUpload [
+	"Uploading needs a GL context."
+	source instVarNamed: 'changedArea' put: nil.
+	changes removeAll.
+]
+
+{
+	#category : #running,
 	#'squeak_changestamp' : 'MCPServer (MCPServer (MCPServer)) 10/23/2026 11:01'
 }
 SRTextureSourceFormTest >> setUp [
@@ -36,6 +46,38 @@ SRTextureSourceFormTest >> tearDown [
 
 {
 	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/17/2026 16:25'
+}
+SRTextureSourceFormTest >> testAChangedAreaIsUploadedAlone [
+	self afterAnUpload.
+	source notifyTextureChangedIn: (2 @ 3 corner: 5 @ 7).
+	self assert: (2 @ 3 corner: 5 @ 7) equals: source changedArea.
+	self assert: (changes includes: #textureChanged).
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/17/2026 16:25'
+}
+SRTextureSourceFormTest >> testAWholeChangeStaysWhole [
+	source notifyTextureChanged.
+	source notifyTextureChangedIn: (2 @ 3 corner: 5 @ 7).
+	self assert: source boundingBox equals: source changedArea.
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/17/2026 16:25'
+}
+SRTextureSourceFormTest >> testAnAreaOutsideTheTextureChangesNothing [
+	self afterAnUpload.
+	source notifyTextureChangedIn: (40 @ 40 corner: 50 @ 50).
+	self assert: nil equals: source changedArea.
+	self assert: changes isEmpty.
+]
+
+{
+	#category : #tests,
 	#'squeak_changestamp' : 'MCPServer (MCPServer (MCPServer)) 10/23/2026 11:01'
 }
 SRTextureSourceFormTest >> testBitsAreUsableAfterTheFormIsHibernated [
@@ -44,6 +86,17 @@ SRTextureSourceFormTest >> testBitsAreUsableAfterTheFormIsHibernated [
 	self assert: source form bits class equals: ByteArray.
 	self assert: source bits class equals: Bitmap.
 	self assert: source bits size equals: source width * source height.
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/17/2026 16:25'
+}
+SRTextureSourceFormTest >> testChangedAreasMergeUntilTheUpload [
+	self afterAnUpload.
+	source notifyTextureChangedIn: (2 @ 3 corner: 5 @ 7).
+	source notifyTextureChangedIn: (10 @ 1 corner: 12 @ 4).
+	self assert: (2 @ 1 corner: 12 @ 7) equals: source changedArea.
 ]
 
 {

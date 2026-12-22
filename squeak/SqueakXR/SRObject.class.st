@@ -9,7 +9,7 @@ Class {
 		'globalTransform',
 		'grabTarget',
 		'grabber',
-		'haloMode',
+		'highlights',
 		'ignoreCollision',
 		'isRendering',
 		'isStepping',
@@ -194,19 +194,25 @@ SRObject >> addHalo: anInputEvent [
 ]
 
 {
-	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 10/12/2026 12:12'
+	#category : #rendering,
+	#'squeak_changestamp' : 'phkeese 12/21/2026 19:28'
 }
-SRObject >> addHighlight: color [
-
-	"Add a highlight to this object for this frame (using GizmoPainter).
-	By default, this just renders this object's collision geometry and adds highlights to its children.
-	"
-	self collisionGeometryDo: [:geom |
-		geom drawGizmoOn: self gizmoPainter colored: color ].
-	self childrenDo: [:child |
-		child addHighlight: color muchDarker
+SRObject >> addHighlight: aColor [
+	
+	"Add a highlight to the list of highlights for this object."
+	highlights add: aColor.
+	self children do: [:each |
+		each addHighlight: aColor
 	]
+]
+
+{
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRObject >> aimedStickClaim [
+
+	^ SRStickClaim none
 ]
 
 {
@@ -281,15 +287,13 @@ SRObject >> allDo: aBlock [
 ]
 
 {
-	#category : #transforms,
-	#'squeak_changestamp' : 'phkeese 10/9/2026 14:14'
+	#category : #gizmos,
+	#'squeak_changestamp' : 'phkeese 12/14/2026 15:32'
 }
-SRObject >> allowsHalo [
-	
-	"Can my children have a halo?"
-	self haloMode = SRHaloMode forbid ifTrue: [ ^ false ].
-	
-	^ self parent ifNil: [true] ifNotNil: [:p | p allowsHalo]
+SRObject >> allowsHaloForChild: anSRObject [ 
+
+	"Do I allow my child to have a halo opened on it?"
+	^ true
 ]
 
 {
@@ -593,29 +597,6 @@ SRObject >> faceCamera [
 ]
 
 {
-	#category : #'*SqueakXR-core',
-	#'squeak_changestamp' : 'phkeese 10/9/2026 14:41'
-}
-SRObject >> findHaloTarget [
-
-	"Find a suitable halo target along the path to the top node.
-	Suitable nodes are ones that want a Halo and are not part of a subtree which disallows them."
-	| here target |
-	target := nil.
-	here := self.
-	[ here isNil ] whileFalse: [
-		"No halo allowed in this subtree!"
-		here allowsHalo ifFalse: [ ^ nil ].
-		here hasHalo ifTrue: [ ^ target ].
-		here wantsHalo ifTrue: [ target := here ].
-		here := here parent.
-	].
-	^ target
-	
-	
-]
-
-{
 	#category : #directions,
 	#'squeak_changestamp' : 'lege 11/3/2025 18:03'
 }
@@ -808,38 +789,21 @@ SRObject >> grabTarget: anObjectOrNil [
 ]
 
 {
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRObject >> grabbedStickClaim [
+
+	^ SRStickClaim none
+]
+
+{
 	#category : #accessing,
 	#'squeak_changestamp' : 'phkeese 10/1/2026 13:21'
 }
 SRObject >> grabbingHand [
 	"Get the hand currently grabbing me, if there is one."
 	^ grabber
-]
-
-{
-	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese 10/9/2026 14:06'
-}
-SRObject >> haloMode [
-	^ haloMode
-]
-
-{
-	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese 10/9/2026 14:06'
-}
-SRObject >> haloMode: anObject [
-	haloMode := anObject
-]
-
-{
-	#category : #halo,
-	#'squeak_changestamp' : 'phkeese 10/5/2026 17:56'
-}
-SRObject >> haloSpec [
-
-	"Return an SRHaloSpec if I want a Halo and nothing otherwise."
-	^ SRHaloSpec new
 ]
 
 {
@@ -919,6 +883,18 @@ SRObject >> hasParent [
 ]
 
 {
+	#category : #rendering,
+	#'squeak_changestamp' : 'phkeese 12/15/2026 15:49'
+}
+SRObject >> highlightColor [
+
+	"Get the cumulative highlight color, mixed from all highlights or nil, if there are none."
+	highlights ifEmpty: [^nil] ifNotEmpty: [
+		^ highlights inject: Color transparent into: [:below :above | above over: below ]
+	]
+]
+
+{
 	#category : #accessing,
 	#'squeak_changestamp' : 'phkeese 11/4/2026 13:57'
 }
@@ -936,7 +912,7 @@ SRObject >> ignoreCollision: anObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'leo 11/6/2026 15:19'
+	#'squeak_changestamp' : 'phkeese 12/15/2026 16:24'
 }
 SRObject >> initialize [
 
@@ -948,10 +924,10 @@ SRObject >> initialize [
 	badRender := false.
 	"By default, objects with collision handle all inputs on that collision themselves."
 	cursorMode := SRCursorMode stop.
-	haloMode := SRHaloMode want.
 	ignoreCollision := false.
 	
 	visible := true.
+	highlights := OrderedCollection new.
 	
 	localTransform := Matrix4x4 identity.
 	globalTransform := Matrix4x4 identity.
@@ -1019,11 +995,31 @@ SRObject >> isCubeField [
 
 {
 	#category : #testing,
+	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 18:26'
+}
+SRObject >> isCursorTarget [
+
+	^ self ignoreCollision not
+]
+
+{
+	#category : #testing,
 	#'squeak_changestamp' : 'lege 7/20/2026 18:50'
 }
 SRObject >> isDebugHUD [
 
 	^ false
+]
+
+{
+	#category : #testing,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:46'
+}
+SRObject >> isDescendantOfCurrentlyRenderingAvatar [
+
+	^ SRRenderingAvatarVariable value
+		ifNil: [false]
+		ifNotNil: [:avatar | self hasAncestor: avatar]
 ]
 
 {
@@ -1057,6 +1053,15 @@ SRObject >> isGrabbed [
 	#'squeak_changestamp' : 'phkeese 10/6/2026 10:51'
 }
 SRObject >> isHalo [ 
+
+	^false
+]
+
+{
+	#category : #transforms,
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:36'
+}
+SRObject >> isHaloSelector [
 
 	^false
 ]
@@ -1099,11 +1104,12 @@ SRObject >> isOpen [
 
 {
 	#category : #rendering,
-	#'squeak_changestamp' : 'MCPServer (leo) 10/19/2026 16:07'
+	#'squeak_changestamp' : 'phkeese 12/15/2026 16:49'
 }
 SRObject >> isRendering [
 
-	^ isRendering and: [visible and: [badRender not]]
+	"TODO: revert to a sensible solution once we have the highlighting straightend out."
+	^ badRender not
 ]
 
 {
@@ -1152,15 +1158,6 @@ SRObject >> isWithin: anSRObject [
 SRObject >> isXR [
 
 	^ self world ifNotNil: [:world | world isXR] ifNil: [false]
-]
-
-{
-	#category : #testing,
-	#'squeak_changestamp' : 'MCPServer 5/11/2026 17:40'
-}
-SRObject >> isXRInputEmulator [
-
-	^ false
 ]
 
 { #category : #events }
@@ -1433,14 +1430,14 @@ SRObject >> onWorldStopped [
 
 {
 	#category : #hierarchy,
-	#'squeak_changestamp' : 'leo 11/4/2026 19:42'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 16:21'
 }
 SRObject >> openInFront [
 
 	| camera |
 	self openInWorld.
 	camera := self world camera.
-	self translation: camera globalTranslation + camera forward * 0.75m.
+	self translation: camera globalTranslation + (camera forward * 0.75m).
 ]
 
 {
@@ -1635,11 +1632,30 @@ SRObject >> removeChild: aSRObject [
 ]
 
 {
+	#category : #rendering,
+	#'squeak_changestamp' : 'phkeese 12/15/2026 15:29'
+}
+SRObject >> removeHighlights [
+	
+	"Remove all highlights on this object."
+	highlights removeAll
+]
+
+{
 	#category : #hierarchy,
 	#'squeak_changestamp' : 'MCPServer 8/3/2026 15:54'
 }
 SRObject >> removedChild: aSRObject [
 	"Hook: aSRObject was detached from me. Morphic counterpart: Morph>>removedMorph:."
+]
+
+{
+	#category : #rendering,
+	#'squeak_changestamp' : 'phkeese 12/21/2026 19:28'
+}
+SRObject >> renderHighlightOn: aRenderer color: aColor [
+
+	"Called during rendering (after renderOn) to render a highlight for this object using aRenderer."
 ]
 
 {
@@ -1722,7 +1738,7 @@ SRObject >> rotationFacingAxisThrough: aPoint [
 
 {
 	#category : #collisions,
-	#'squeak_changestamp' : 'leo 9/29/2026 16:55'
+	#'squeak_changestamp' : 'jl 12/11/2026 14:32'
 }
 SRObject >> safeCollisionGeometry [
 
@@ -1732,7 +1748,11 @@ SRObject >> safeCollisionGeometry [
 	This is counterproductive, since the fault does not lie there.
 	You can use this method to avoid fetching bad geometry from an object."
 	| geo |
-	geo := self collisionGeometry.
+	[
+		geo := self collisionGeometry.
+	] on: Error do: [:error |
+		ToolSet handleError: error.
+		^ nil].
 	^ (self isCollisionGeometryGood: geo)
 		ifTrue: [geo]
 		ifFalse: [
@@ -1913,11 +1933,10 @@ SRObject >> translation: aVector3 [
 ]
 
 {
-	#category : #testing,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:00'
+	#category : #'\'testing\'',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:26'
 }
-SRObject >> travelsWithAvatar [
-
+SRObject >> travelsWith: anAvatar [
 	^ false
 ]
 
@@ -2030,12 +2049,12 @@ SRObject >> wantsGrab [
 
 {
 	#category : #transforms,
-	#'squeak_changestamp' : 'phkeese 10/26/2026 11:34'
+	#'squeak_changestamp' : 'phkeese 12/14/2026 12:49'
 }
 SRObject >> wantsHalo [
 	
 	"Does this object want a Halo?"
-	^ self haloMode = SRHaloMode want
+	^ true
 ]
 
 {

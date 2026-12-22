@@ -10,12 +10,14 @@ Class {
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 11/20/2026 16:54'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/2/2026 14:50'
 }
 SRMiniHalo >> addHandles [ 
 	
+	view
+		subtree: self world;
+		center: self hand avatar.
 	proxy globalTransform: self miniTransform * self target globalTransform.
-	view subtree: self world.
 ]
 
 {
@@ -32,10 +34,10 @@ SRMiniHalo >> initialize [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 11/20/2026 16:54'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/2/2026 14:50'
 }
 SRMiniHalo >> miniTransform [
-	^ view globalTransform
+	^ view miniTransform
 ]
 
 {

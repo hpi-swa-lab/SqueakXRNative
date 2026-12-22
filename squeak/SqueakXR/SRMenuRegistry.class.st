@@ -30,11 +30,35 @@ Class {
 }
 
 {
+	#category : #'system changes',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:23'
+}
+SRMenuRegistry class >> codeChanged: anEvent [
+
+	(anEvent itemKind = AbstractEvent classKind
+		or: [anEvent itemClass notNil and: [anEvent itemClass isMeta]])
+			ifTrue: [Current ifNotNil: [:registry | registry entries: nil]].
+]
+
+{
 	#category : #'instance creation',
 	#'squeak_changestamp' : 'MCPServer 8/3/2026 13:03'
 }
 SRMenuRegistry class >> current [
 	^ Current ifNil: [Current := self new]
+]
+
+{
+	#category : #'class initialization',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:23'
+}
+SRMenuRegistry class >> initialize [
+	"Rows are pragmas on class-side methods, so the cached entries go stale with every such change, also from loading code."
+
+	SystemChangeNotifier uniqueInstance
+		noMoreNotificationsFor: self;
+		notify: self ofSystemChangesOfItem: #method using: #codeChanged:;
+		notify: self ofSystemChangesOfItem: #class using: #codeChanged:.
 ]
 
 {

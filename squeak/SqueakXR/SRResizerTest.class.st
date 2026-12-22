@@ -49,6 +49,32 @@ SRResizerTest >> testAClickPassesThroughTheResizerButAGrabTakesIt [
 
 {
 	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:43'
+}
+SRResizerTest >> testAHandAimedAtItShowsIt [
+	"Through the ray, since #isHovered reads the grab candidate the hand selects per frame."
+
+	| world avatar resizer hand from |
+	world := SRWorld new.
+	avatar := SRAvatar new.
+	world addChild: avatar.
+	resizer := self resizerOn: 400 @ 300.
+	resizer panel translation: 0 @ 1.4 @ -2.
+	world addChild: resizer panel.
+	hand := avatar rightHand.
+	from := 0.2 @ 1.3 @ 0.
+	hand globalTransform: (Matrix4x4
+		objectLookAt: from + (resizer globalTranslation - from) normalized
+		from: from
+		up: Vector3 up).
+	hand cursor updateActions: nil.
+	hand updateFirstIntersection.
+	self assert: resizer isHovered.
+	self deny: (hand cursorTarget ifNotNil: [:target | target grabTarget == resizer] ifNil: [false]).
+]
+
+{
+	#category : #tests,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 11:28'
 }
 SRResizerTest >> testAResizerCanBeGrabbed [

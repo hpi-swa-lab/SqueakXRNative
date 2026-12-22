@@ -25,9 +25,49 @@ Class {
 		'targetLocalPoint',
 		'frozen'
 	],
+	#classVars : [
+		'SelectionSpecies'
+	],
 	#category : #'SqueakXR-Halo',
 	#'squeak_changestamp' : 'phkeese 9/29/2026 14:38'
 }
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'phkeese 12/14/2026 13:01'
+}
+SRHalo class >> findHaloTargetStartingAt: anObject [
+
+	"Traverse the scene tree, starting at anObject and walking upwards to find a suitable target for a halo.
+	Returns the target or nil, if no suitable one is found."
+		
+	"Find the highest object wanting a halo without one along the path to the root."
+	| candidate here |
+	here := anObject.
+	candidate := nil.
+	[here] whileNotNil: [
+		here hasHalo ifTrue: [
+			"Stop going up here to allow my children to have a halo."
+			here := nil
+		] ifFalse: [
+			"Consider as target and continue upwards."
+			here wantsHalo ifTrue: [
+				candidate := here
+			].
+			here := here parent
+		]
+	].
+	candidate ifNil: [^nil].
+	
+	"Ask for permission from parents."
+	here := candidate parent.
+	[here] whileNotNil: [
+		(here allowsHaloForChild: candidate) ifFalse: [^nil].
+		here := here parent.
+	].
+	^candidate
+	
+]
 
 {
 	#category : #'as yet unclassified',
@@ -57,11 +97,13 @@ SRHalo class >> lineOfSightFor: globalPoint in: aWorld [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 11/16/2026 16:00'
+	#'squeak_changestamp' : 'phkeese 12/16/2026 18:57'
 }
 SRHalo class >> menuEntries [ 
 
 	<xrMenuEntries>
+	| items |
+	items := OrderedCollection new.
 	^self subclasses collect: [:sc |
 		SRMenuEntry new
 			setPath: #(world preferences halo)
@@ -76,11 +118,42 @@ SRHalo class >> menuEntries [
 
 {
 	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:45'
+}
+SRHalo class >> selectionSpecies [
+	<preference: 'Halo Selection Species'
+		category: 'SqueakXR'
+		description: 'SRHaloSelector subclass to use'
+		type: #String>
+		^ SelectionSpecies ifNil: [ SelectionSpecies := SRDefaultHaloSelector ]
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:22'
+}
+SRHalo class >> selectionSpecies: aClass [
+	
+	self assert: (SRHaloSelector allSubclasses includes: aClass).
+	SelectionSpecies := aClass
+]
+
+{
+	#category : #'as yet unclassified',
 	#'squeak_changestamp' : 'phkeese 10/12/2026 16:15'
 }
 SRHalo >> addHandles [
 	
 	"Called when this Halo has popped up and should add the necessary buttons now."
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese 12/14/2026 12:56'
+}
+SRHalo >> allowsHaloForChild: any [
+
+	^ false
 ]
 
 {
@@ -152,21 +225,23 @@ SRHalo >> hand [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese 10/30/2026 17:30'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:06'
 }
 SRHalo >> hand: aHand [
 	hand := aHand.
-	hand ifNotNil: [:hand | hand halo: self ]
+	hand ifNotNil: [:hand | hand 
+		halo: self;
+		inputSink: self
+	]
 ]
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 11/4/2026 16:51'
+	#'squeak_changestamp' : 'phkeese 12/14/2026 12:50'
 }
 SRHalo >> initialize [ 
 
 	super initialize.
-	self haloMode: SRHaloMode forbid.
 	frozen := false.
 	self addChild: SRHaloAnchor new.
 ]
@@ -204,12 +279,12 @@ SRHalo >> moveToLineOfSight: deltaTime [
 
 {
 	#category : #'pop up',
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 13:56'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/14/2026 16:16'
 }
 SRHalo >> popUpFor: anSRObject [
 
 	| hand point |
-	hand := anSRObject world actingAvatar rightHand.
+	hand := anSRObject world actingOrFirstAvatar rightHand.
 	point := anSRObject globalTranslation.
 	^ self popUpFor: anSRObject hand: hand point: point
 ]
@@ -288,4 +363,13 @@ SRHalo >> target: anObject [
 SRHalo >> wantsGrab [ 
 
 	^ true
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese 12/14/2026 12:55'
+}
+SRHalo >> wantsHalo [ 
+
+	^ false
 ]

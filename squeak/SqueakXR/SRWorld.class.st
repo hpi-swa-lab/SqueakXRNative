@@ -2,27 +2,19 @@ Class {
 	#name : #SRWorld,
 	#superclass : #SRObject,
 	#instVars : [
-		'avatar',
 		'cameraTransform',
 		'cycleSemaphore',
 		'firstPassRenderBuffer',
 		'floorGeometry',
-		'frozenAvatar',
-		'ghostAvatar',
 		'gizmoPainter',
 		'haloState',
-		'isFramePrepared',
-		'isXR',
 		'keyboardFocus',
 		'lastFrameTime',
 		'lightsBuffer',
 		'needsSetup',
-		'outOfBodyCamera',
-		'outOfBodyMode',
 		'pendingFrameActions',
 		'project',
 		'ranStartScript',
-		'renderer',
 		'running',
 		'secondPassRenderBuffer',
 		'secondStart',
@@ -31,15 +23,19 @@ Class {
 		'supportsHandTracking',
 		'traversalStack',
 		'visualEnvironment',
-		'worldProcess'
+		'worldProcess',
+		'rendererOrchestrator',
+		'avatars'
 	],
 	#classVars : [
 		'Current',
 		'ForcedScavenges',
+		'FrameCount',
 		'FrameStartEdenPercent',
 		'HaloAnchorMode',
 		'HaloDistance',
 		'HaloSpecies',
+		'HighlightStrength',
 		'HolodeckFloor',
 		'KeyDict',
 		'LogFPS',
@@ -52,6 +48,15 @@ Class {
 	],
 	#category : #'SqueakXR-Objects'
 }
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:17'
+}
+SRWorld class >> canLeaveWhileRunning: anAvatarOrNil [
+
+	^ anAvatarOrNil notNil and: [anAvatarOrNil renderer rendersViews]
+]
 
 { #category : #'as yet unclassified' }
 SRWorld class >> clearRenderFrame [
@@ -318,6 +323,16 @@ SRWorld class >> ensureRenderFrame: world deltaTime: deltaTime [
 ]
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 16:46'
+}
+SRWorld class >> frameCount [
+	"Frames completed since the image started; read by SWAProcessSampler."
+
+	^ FrameCount ifNil: [0]
+]
+
+{
 	#category : #preferences,
 	#'squeak_changestamp' : 'phkeese 11/4/2026 16:49'
 }
@@ -379,6 +394,27 @@ SRWorld class >> haloSpecies: aClass [
 
 {
 	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese 12/15/2026 16:16'
+}
+SRWorld class >> highlightStrength [
+	<preference: 'Highlight Strength'
+		category: 'SqueakXR'
+		description: 'Alpha factor for highlight rendering, range 0-1 with 1 being full strength.'
+		type: #Number>
+	^ HighlightStrength ifNil: [HighlightStrength := 0.5]
+]
+
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese 12/15/2026 16:16'
+}
+SRWorld class >> highlightStrength: aNumber [
+
+	HighlightStrength := aNumber min: 1.0 max: 0.0
+]
+
+{
+	#category : #preferences,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 10:50'
 }
 SRWorld class >> holodeckFloor [
@@ -400,11 +436,11 @@ SRWorld class >> holodeckFloor: aBoolean [
 
 {
 	#category : #'shader sources',
-	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 18:11'
+	#'squeak_changestamp' : 'phkeese-MCPServer 11/25/2026 14:07'
 }
 SRWorld class >> holodeckGrid [
 	<shaderSource: #holodeckGrid>
-	"Grid lines on the platform quad, fading with distance and once cells get smaller than a few pixels. A rim marks the edge.
+	"Pristine grid (bgolus) on the platform quad, fading with distance. A rim marks the edge.
 	grid = spacing, half the platform size, fade start, fade end; vertex positions are already in world space."
 	^ {
 		#uniforms -> #(gridColor floorColor grid).
@@ -427,6 +463,8 @@ void main()
 '.
 		#frag -> '#version 450
 
+#define LINE_WIDTH vec2(0.02)
+
 layout(location = 0) in vec3 fragPosition;
 layout(location = 1) in vec3 eyePosition;
 
@@ -436,19 +474,34 @@ layout(location = 3) uniform vec4 grid;
 
 layout(location = 0) out vec4 finalColor;
 
+float pristineGrid(vec2 uv, vec2 lineWidth)
+{
+    lineWidth = clamp(lineWidth, 0.0, 1.0);
+    vec2 dx = dFdx(uv);
+    vec2 dy = dFdy(uv);
+    vec2 uvDeriv = vec2(length(vec2(dx.x, dy.x)), length(vec2(dx.y, dy.y)));
+    bvec2 invertLine = greaterThan(lineWidth, vec2(0.5));
+    vec2 targetWidth = mix(lineWidth, 1.0 - lineWidth, invertLine);
+    vec2 drawWidth = min(max(targetWidth, uvDeriv), vec2(0.5));
+    vec2 lineAA = max(uvDeriv, vec2(0.000001)) * 1.5;
+    vec2 gridUV = abs(fract(uv) * 2.0 - 1.0);
+    gridUV = mix(1.0 - gridUV, gridUV, invertLine);
+    vec2 grid2 = smoothstep(drawWidth + lineAA, drawWidth - lineAA, gridUV);
+    grid2 *= clamp(targetWidth / drawWidth, 0.0, 1.0);
+    grid2 = mix(grid2, targetWidth, clamp(uvDeriv * 2.0 - 1.0, 0.0, 1.0));
+    grid2 = mix(grid2, 1.0 - grid2, invertLine);
+    return mix(grid2.x, 1.0, grid2.y);
+}
+
 void main()
 {
-    vec2 cell = fragPosition.xz / grid.x;
-    vec2 cellWidth = fwidth(cell);
-    vec2 toLine = abs(fract(cell - 0.5) - 0.5) / cellWidth;
-    float line = 1.0 - min(min(toLine.x, toLine.y), 1.0);
-    float density = 1.0 - smoothstep(0.1, 0.4, max(cellWidth.x, cellWidth.y));
+    float line = pristineGrid(fragPosition.xz / grid.x, LINE_WIDTH);
     float far = smoothstep(grid.z, grid.w, length(fragPosition.xz - eyePosition.xz));
 
     vec2 toEdge = (grid.y - abs(fragPosition.xz)) / fwidth(fragPosition.xz);
     float edge = 1.0 - min(min(toEdge.x, toEdge.y) / 1.5, 1.0);
 
-    float amount = max(line * density * (1.0 - far), edge);
+    float amount = max(line * (1.0 - far), edge);
     float alpha = mix(floorColor.a, 1.0, amount);
     if (alpha <= 0.0) discard;
     finalColor = vec4(mix(floorColor.rgb * floorColor.a, gridColor.rgb, amount) / alpha, alpha);
@@ -581,12 +634,16 @@ SRWorld class >> shiftValueOffset [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo 11/6/2026 23:13'
+	#'squeak_changestamp' : 'leo-MCPServer 12/11/2026 15:51'
 }
 SRWorld class >> shutDown: quitting [
 
-	self allInstances do: [:world |
-		world shutDown: quitting]
+	"Exiting with a live OpenXR session hangs Virtual Desktop's runtime."
+
+	| worlds |
+	worlds := self allInstances.
+	worlds do: [:world | world shutDown: quitting].
+	quitting ifTrue: [worlds do: [:world | world releaseRenderers]].
 ]
 
 {
@@ -621,8 +678,8 @@ SRWorld class >> startMCPServer: aBoolean [
 ]
 
 {
-	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'lege 7/23/2026 17:01'
+	#category : #'system startup',
+	#'squeak_changestamp' : 'leo-MCPServer 11/23/2026 14:14'
 }
 SRWorld class >> startUp: resuming [
 
@@ -634,10 +691,7 @@ SRWorld class >> startUp: resuming [
 		(Smalltalk arguments includes: '--xr') ifTrue: [
 			TranscriptStream redirectToStdOut: true.
 			Transcript showln: 'Starting new XR world'.
-			SRWorld new
-				isXR: true;
-				renderer: SRRaylibRendererXR new;
-				start]].
+			SRWorld new startXR]].
 ]
 
 {
@@ -655,13 +709,78 @@ SRWorld class >> stopWorld: aMenu [
 ]
 
 {
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:33'
+}
+SRWorld class >> xrMenuAddDesktopUser: aMenu [
+	<xrMenu: #(world debug) label: 'Add Desktop User' priority: 9010>
+
+	| world |
+	world := aMenu world.
+	world addDeferredFrameMessage: [world addDesktopUser].
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRWorld class >> xrMenuAddHeadsetUser: aMenu [
+	<xrMenu: #(world debug) label: 'Add Headset User (Shift+F11)' priority: 9015>
+	| world |
+	world := aMenu world.
+	world addDeferredFrameMessage: [world addHeadsetUser].
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:17'
+}
+SRWorld class >> xrMenuRemoveDesktopUser: aMenu [
+	<xrMenu: #(world debug) label: 'Remove Desktop User' priority: 9020>
+
+	| world |
+	world := aMenu world.
+	world addDeferredFrameMessage: [world removeDesktopUser].
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:17'
+}
+SRWorld class >> xrMenuRemoveHeadsetUser: aMenu [
+	<xrMenu: #(world debug) label: 'Remove Headset User' priority: 9025>
+
+	| world |
+	world := aMenu world.
+	world addDeferredFrameMessage: [world removeHeadsetUser].
+]
+
+{
 	#category : #accessing,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 13:56'
+	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 19:10'
 }
 SRWorld >> actingAvatar [
-	"The world avatar when nobody in particular acts, e.g. while objects step."
+
 	^ SRActingAvatarVariable value ifNil: [
-		(SRClickingHandVariable value ifNotNil: [:hand | hand avatar]) ifNil: [avatar]]
+		SRClickingHandVariable value ifNotNil: [:hand | hand avatar]]
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
+}
+SRWorld >> actingOrFirstAvatar [
+
+	^ self actingAvatar ifNil: [self avatars first]
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:53'
+}
+SRWorld >> addAvatar: anAvatar [
+
+	(self avatarList identityIncludes: anAvatar) ifFalse: [self avatarList add: anAvatar].
 ]
 
 {
@@ -672,6 +791,36 @@ SRWorld >> addDeferredFrameMessage: aBlock [
 
 	self isRunning ifFalse: [^ self].
 	self pendingFrameActions add: aBlock.
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'leo 11/25/2026 18:02'
+}
+SRWorld >> addDesktopUser [
+
+
+	^ self addChild: SRAvatar desktop
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRWorld >> addHeadsetUser [
+	"Only one avatar can render to the headset, see SRRendererOrchestrator>>assertRenderable."
+	(self avatars anySatisfy: [:each | each renderer isXR]) ifTrue: [^ nil].
+	^ self addChild: SRAvatar xr
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese 11/25/2026 16:07'
+}
+SRWorld >> addHighlight: color [
+	
+	self collisionGeometryDo: [:geom |
+		geom drawGizmoOn: self gizmoPainter colored: color ].
 ]
 
 {
@@ -691,52 +840,62 @@ SRWorld >> adjustPreferences [
 		Preferences disable: #menuAppearance3d].
 ]
 
-{ #category : #accessing }
-SRWorld >> avatar [
-
-	^ avatar
-]
-
 {
-	#category : #accessing,
-	#'squeak_changestamp' : 'MCPServer 8/10/2026 15:14'
+	#category : #running,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:25'
 }
-SRWorld >> avatar: aSRAvatar [
+SRWorld >> assertWorldIsNotRunning [
 
-	avatar := aSRAvatar
+	self class current ifNotNil: [self error: 'A world is already running!']
 ]
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 13:56'
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:53'
+}
+SRWorld >> avatarList [
+	"Kept up to date by SRAvatar>>onWorldChanged:. A world from before that is scanned once."
+
+	^ avatars ifNil: [avatars := (self allDescendants select: [:each | each isAvatar]) asOrderedCollection]
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:53'
 }
 SRWorld >> avatars [
 
-	^ self children select: [:each | each isAvatar]
+	^ self avatarList copy
 ]
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 14:09'
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:53'
 }
 SRWorld >> avatarsDo: aBlock [
-	"Without the collection #avatars allocates, for code that runs every frame."
-	self children do: [:each | each isAvatar ifTrue: [aBlock value: each]].
+	"Without the copy #avatars makes, for code that runs every frame."
+
+	self avatarList do: aBlock.
 ]
 
-{ #category : #'as yet unclassified' }
-SRWorld >> cacheAt: aSymbol ifAbsentPut: aBlock [
+{
+	#category : #cache,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:36'
+}
+SRWorld >> cacheAt: aKey ifAbsentPut: aBlock [
+	"The cache is shared by all renderers, see SRRendererOrchestrator."
 
-	^ self renderer cacheAt: aSymbol ifAbsentPut: aBlock
+	^ self rendererOrchestrator cacheAt: aKey ifAbsentPut: aBlock
 ]
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 13:56'
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/14/2026 16:16'
 }
 SRWorld >> camera [
-	"The headset view is rendered from #avatar, this is the camera of whoever acts."
-	^ self actingAvatar camera
+	"TODO: add a render time hook for fetching the correct transform."
+
+	^ self actingOrFirstAvatar camera
 ]
 
 {
@@ -750,10 +909,10 @@ SRWorld >> cancelInterruptedFrame [
 
 {
 	#category : #collisions,
-	#'squeak_changestamp' : 'MCPServer (jl) 11/16/2026 11:03'
+	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 18:27'
 }
 SRWorld >> collisionGeometry [
-	"The floor makes the world itself hit by every hand ray, hence the preference."
+	"The floor turns the world itself into a collision target, hence the preference."
 
 	| size |
 	self hasHolodeckFloor ifFalse: [^ nil].
@@ -771,16 +930,21 @@ SRWorld >> collisionGeometry [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:01'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:47'
 }
 SRWorld >> completeFrame [
-	"Last thing before #endDrawing: raylib PollInputEvents runs there and empties both key 
-	queues."
-	isFramePrepared ifTrue: [
+	"Not per view: the first avatar's view would leave none for the others."
 
-		SRDesktopInputState current sample.
-		self renderer completeFrame]
+	[self rendererOrchestrator endFrame] ensure: [gizmoPainter clear].
+]
 
+{
+	#category : #running,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 15:15'
+}
+SRWorld >> confirmUsingExistingAvatars [
+
+	^ self confirm: 'This world is already set up with an avatar. Proceed without setting up a new one?'
 ]
 
 {
@@ -794,13 +958,13 @@ SRWorld >> debugAxesLength [
 
 {
 	#category : #debugging,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:06'
+	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 18:46'
 }
 SRWorld >> debugAxesTargets [
 
 	| targets |
 	targets := OrderedCollection with: self.
-	self avatar ifNotNil: [:anAvatar | targets add: anAvatar].
+	targets addAll: self avatars.
 	^ targets
 ]
 
@@ -814,8 +978,17 @@ SRWorld >> debugHUD [
 ]
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 12/14/2026 17:49'
+}
+SRWorld >> defaultAvatar [
+
+	^ self avatars first
+]
+
+{
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo 11/16/2026 14:04'
+	#'squeak_changestamp' : 'jl-MCPServer 12/14/2026 16:46'
 }
 SRWorld >> doOneCycle [
 
@@ -827,6 +1000,7 @@ SRWorld >> doOneCycle [
 	startTime := DateAndTime now.
 	deltaTime := ((startTime - lastFrameTime) asNanoSeconds / 1e9) asFloat.
 	lastFrameTime := startTime.
+	FrameCount := (FrameCount ifNil: [0]) + 1.
 	
 	self class logFPS ifTrue: [
 		secondStart ifNil: [secondStart := DateAndTime now].
@@ -839,6 +1013,28 @@ SRWorld >> doOneCycle [
 	frame := self class ensureRenderFrame: self deltaTime: deltaTime.
 	frame process.
 	self class clearRenderFrame.
+]
+
+{
+	#category : #xr,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:14'
+}
+SRWorld >> enableHandTracking [
+
+	self avatarsDo: [:each |
+		each isControllerDriven ifTrue: [each enableHandTracking]].
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:53'
+}
+SRWorld >> ensureAvatar: anAvatar [
+	"Answers whether starting should go on."
+
+	self avatars ifNotEmpty: [^ self confirmUsingExistingAvatars].
+	self addChild: anAvatar.
+	^ true
 ]
 
 {
@@ -911,16 +1107,13 @@ SRWorld >> haloState [
 ]
 
 {
-	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo 11/6/2026 15:19'
+	#category : #input,
+	#'squeak_changestamp' : 'leo-MCPServer 11/22/2026 16:36'
 }
 SRWorld >> handleKeyPress: charCode [
+
 	| isShiftDown |
-
-	charCode = RlKeyboardKey keyKbMenu ifTrue: [^ self openHandMenu].
-
 	self keyboardFocus ifNil: [^ self].
-	
 	isShiftDown := SRDesktopInputState current isShiftDown.
 	self keyboardFocus keyboardEvent: ((self class keyFor: charCode shift: isShiftDown)
 		ifNil: [^ self])
@@ -972,59 +1165,61 @@ SRWorld >> initXrInput [
 
 {
 	#category : #initializing,
-	#'squeak_changestamp' : 'leo 11/18/2026 17:02'
+	#'squeak_changestamp' : 'jl 12/15/2026 13:54'
 }
 SRWorld >> initialize [
 
 	super initialize.
+	avatars := OrderedCollection new.
 	
 	running := false.
 	needsSetup := false.
-	isFramePrepared := false.
 	ranStartScript := false.
 	
 	gizmoPainter := SRGizmoPainter new.
 	self addChild: gizmoPainter.
 	haloState := SRHaloState new.
 	self addChild: haloState.
-	self haloMode: SRHaloMode ignore.
 	
 	cameraTransform := RlTransform new.
 	visualEnvironment := SRVisualEnvironment new.
 	
 	shutDownWithoutQuitting := false.
 	
-	self
-		isXR: false;
-		renderer: SRRenderer rendererClass new. "TODO: decide this based on XRness"
+
 	
 ]
 
 {
 	#category : #startup,
-	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 14:08'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRWorld >> initializeWorldProcess [
 	
 	self log.
-	self renderer setup.
-	self isXR ifTrue: [
-		self log: 'initXrInput'.
-		self initXrInput.
-		self log: 'initXrHandTracking'.
-		supportsHandTracking := SRAvatar handTracking and: [self initXrHandTracking].
-		Transcript showln: 'Handtracking: ', supportsHandTracking asString.
-		supportsHandTracking ifTrue: [
-			self avatar enableHandTracking do: [:hand | self addDependent: hand]]].
+	self isXR ifTrue: [self startXrInput].
 	Smalltalk at: #XRWorld put: self.
 	self allDo: #onWorldStarted.
 ]
 
-{ #category : #'as yet unclassified' }
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:23'
+}
 SRWorld >> invalidateCache [
 
-	self renderer clearCache.
+	self rendererOrchestrator clearCache.
 	self cacheInvalidated.
+]
+
+{
+	#category : #testing,
+	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 18:26'
+}
+SRWorld >> isCursorTarget [
+	"The holodeck floor stays solid but lets the pointing ray through."
+
+	^ false
 ]
 
 {
@@ -1074,27 +1269,33 @@ SRWorld >> isWorldObject [
 	^ true
 ]
 
-{ #category : #accessing }
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 16:59'
+}
 SRWorld >> isXR [
-	
-	^ isXR
-]
 
-{ #category : #accessing }
-SRWorld >> isXR: aBoolean [
-
-	isXR := aBoolean
+	^ self rendererOrchestrator hasXRRenderer
 ]
 
 {
-	#category : #accessing,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 13:56'
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'leo-MCPServer 12/15/2026 12:49'
 }
-SRWorld >> keyboardAvatar [
-	"The keyboard belongs to whoever SRXRInputEmulator drives."
-	^ (self children detect: [:each | each isXRInputEmulator] ifNone: [nil])
-		ifNil: [avatar]
-		ifNotNil: [:emulator | emulator avatar]
+SRWorld >> isXrHandInteractionAvailable [
+
+	<cdecl: bool 'isXrHandInteractionAvailable' () module: 'squeakxrnative'>
+	^ self externalCallFailed
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'leo-MCPServer 12/15/2026 12:49'
+}
+SRWorld >> isXrHandTrackingAimAvailable [
+
+	<cdecl: bool 'isXrHandTrackingAimAvailable' () module: 'squeakxrnative'>
+	^ self externalCallFailed
 ]
 
 { #category : #accessing }
@@ -1230,11 +1431,11 @@ SRWorld >> notifyObjectAdded: aSRObject [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'MCPServer (leo) 10/19/2026 16:08'
+	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 18:46'
 }
 SRWorld >> notifyObjectRemoved: aSRObject oldParent: oldParent [
 
-	avatar ifNotNil: [avatar forget: aSRObject].
+	self avatarsDo: [:each | each forget: aSRObject].
 	self changed: #descendantRemoved with: {aSRObject. oldParent}.
 ]
 
@@ -1247,17 +1448,6 @@ SRWorld >> onCacheInvalidated [
 
 	(SRShader instances at: #holodeckGrid ifAbsent: [nil])
 		ifNotNil: [:shader | shader onCacheInvalidated].
-]
-
-{
-	#category : #input,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 13:56'
-}
-SRWorld >> openHandMenu [
-
-	| av |
-	av := self actingAvatar ifNil: [^ self].
-	av openMenuForHand: av rightHand.
 ]
 
 {
@@ -1288,25 +1478,26 @@ SRWorld >> pollHandJoints [
 
 {
 	#category : #'render-loop',
-	#'squeak_changestamp' : 'leo 11/6/2026 15:19'
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:17'
 }
 SRWorld >> prepareFrame [
 
-	self renderer pollEventsAndWaitForFrame.
+	self rendererOrchestrator
+		processPendingChanges;
+		pollEvents.
 	self isXR ifTrue: [self updateCameraTransform].
-	self renderer environment: self visualEnvironment lights: self lightsBuffer.
-	isFramePrepared := self renderer prepareFrame: self avatar camera globalTransform.
+	self rendererOrchestrator beginFrame.
 ]
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 13:56'
+	#'squeak_changestamp' : 'leo-MCPServer 11/22/2026 16:36'
 }
 SRWorld >> processKeyInput [
 	"The queue was drained in #completeFrame, before the raylib poll could discard it."
-	SRActingAvatarVariable value: self keyboardAvatar during: [
-		SRDesktopInputState current pressedKeyCodes do: [:each |
-			self handleKeyPress: each]].
+
+	SRDesktopInputState current pressedKeyCodes do: [:each |
+		self handleKeyPress: each].
 ]
 
 {
@@ -1318,10 +1509,74 @@ SRWorld >> project: aProject [
 	project := aProject
 ]
 
-{ #category : #'as yet unclassified' }
-SRWorld >> render: aSRObject [
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'leo-MCPServer 12/11/2026 15:51'
+}
+SRWorld >> releaseRenderers [
 
-	aSRObject renderOn: self renderer
+	self isRunning ifTrue: [self rendererOrchestrator releaseRenderers].
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:53'
+}
+SRWorld >> removeAvatar: anAvatar [
+
+	self avatarList remove: anAvatar ifAbsent: [].
+]
+
+{
+	#category : #cache,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:36'
+}
+SRWorld >> removeCacheAt: aKey [
+
+	self rendererOrchestrator removeCacheAt: aKey.
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:17'
+}
+SRWorld >> removeDesktopUser [
+
+	^ self removeUserSuchThat: [:each | each renderer isXR not]
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:17'
+}
+SRWorld >> removeHeadsetUser [
+
+	^ self removeUserSuchThat: [:each | each renderer isXR]
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 13:17'
+}
+SRWorld >> removeUserSuchThat: aBlock [
+	"Answers the avatar that left, or nil. The last avatar with a view stays, the world would have nothing left to render to."
+
+	| viewing leaving |
+	viewing := self avatars select: [:each | self class canLeaveWhileRunning: each].
+	viewing size > 1 ifFalse: [^ nil].
+	leaving := viewing detect: aBlock ifNone: [^ nil].
+	leaving remove.
+	^ leaving
+]
+
+{
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'phkeese 11/25/2026 16:20'
+}
+SRWorld >> renderMiniOn: aRenderer [
+
+	"Rendering the holodeck here has shading issues and is way too big when holding it in our hand."
+	aRenderer renderGridSlices: 10 spacing: 1
 ]
 
 {
@@ -1337,21 +1592,18 @@ SRWorld >> renderOn: aRenderer [
 	aRenderer renderHolodeckGridSize: self holodeckSize
 ]
 
-{ #category : #accessing }
-SRWorld >> renderer [
+{
+	#category : #'render-loop',
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 16:59'
+}
+SRWorld >> rendererOrchestrator [
 
-	^ renderer
-]
-
-{ #category : #accessing }
-SRWorld >> renderer: aSRRenderer [
-
-	renderer := aSRRenderer
+	^ rendererOrchestrator ifNil: [rendererOrchestrator := SRRendererOrchestrator for: self]
 ]
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo 11/18/2026 17:01'
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:05'
 }
 SRWorld >> resume [
 	
@@ -1359,6 +1611,7 @@ SRWorld >> resume [
 	(worldProcess notNil and: [self isRunning]) ifTrue: [
 		needsSetup ifTrue: [
 			needsSetup := false.
+			self rendererOrchestrator setUp.
 			self initializeWorldProcess.
 			shutDownWithoutQuitting ifTrue: [
 				"Process>>signalException: also resumes the process,
@@ -1369,12 +1622,12 @@ SRWorld >> resume [
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'MCPServer (leo) 10/28/2026 17:50'
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 16:59'
 }
 SRWorld >> runLoop [
 
 	self loop.
-	self renderer shutdown
+	self rendererOrchestrator shutDown
 ]
 
 {
@@ -1395,7 +1648,7 @@ SRWorld >> runPendingBetweenFrameActions [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 11/16/2026 15:38'
+	#'squeak_changestamp' : 'phkeese 12/22/2026 10:18'
 }
 SRWorld >> runStartScript [
 
@@ -1485,6 +1738,8 @@ SRWorld >> runStartScript [
 	self addChild: (SRHaloConfigMenu new
 		position: -2@1@ -2)."
 
+	"self addChild: SRHaloPlayground new."
+
 	"{Color red. Color green. Color blue} withIndexDo: [:col :i |
 	self addChild: (SRMorphPanel new
 		morph: (Morph new
@@ -1511,6 +1766,16 @@ SRWorld >> runStartScriptOnce [
 SRWorld >> secondPassRenderBuffer [
 
 	^ secondPassRenderBuffer ifNil: [secondPassRenderBuffer := OrderedCollection new: 256]
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:25'
+}
+SRWorld >> setUpAvatar: anAvatar [
+
+	self assertWorldIsNotRunning.
+	^ self ensureAvatar: anAvatar
 ]
 
 {
@@ -1542,27 +1807,22 @@ SRWorld >> spawnNewWorldProcess [
 ]
 
 {
-	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo-MCPServer 11/18/2026 16:45'
+	#category : #running,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:25'
 }
 SRWorld >> start [
 
-	self class current ifNotNil: [self error: 'A world is already running!'].
+	self assertWorldIsNotRunning.
 	
 	self log.
+	self rendererOrchestrator assertRenderable.
 	self worldProcess: (self newWorldProcess: [
-		self log: 'add avatar'.
-		self avatar ifNil: [
-				avatar := SRAvatar new.
-				self addChild: avatar].
+		self rendererOrchestrator setUp.
 		SRMenuRegistry current updateRegistry.
 		self adjustPreferences;
 			initializeWorldProcess;
 			enterMorphicProject;
 			runStartScriptOnce.
-		self isXR ifFalse: [
-			(self allDescendantsAnySatisfy: [:obj | obj isXRInputEmulator]) ifFalse: [
-				self addChild: SRXRInputEmulator new]].
 		lastFrameTime := DateAndTime now.
 		self log: 'starting process'.
 		self runLoop]).
@@ -1574,12 +1834,23 @@ SRWorld >> start [
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'MCPServer (jl) 11/13/2026 15:00'
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:28'
+}
+SRWorld >> startFlat [
+
+	(self setUpAvatar: SRAvatar desktop) ifTrue: [self start].
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:28'
 }
 SRWorld >> startFullscreen [
 
-	self renderer fullscreen: true.
-	self start.
+	| avatar |
+	avatar := SRAvatar desktop.
+	avatar renderer fullscreen: true.
+	(self setUpAvatar: avatar) ifTrue: [self start].
 ]
 
 {
@@ -1597,35 +1868,40 @@ SRWorld >> startUp: resuming [
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:01'
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:53'
 }
 SRWorld >> startXR [
-	"rlOpenXRSetup binds the GL context InitWindow creates, so the renderer must be in place 
-	before #start."
-	self
-		isXR: true;
-		renderer: SRRaylibRendererXR new;
-		start.
+	"rlOpenXRSetup binds the GL context InitWindow creates, so the renderer must be in place before #start."
 
+	(self setUpAvatar: SRAvatar xr) ifTrue: [self start].
 ]
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 13:42'
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:25'
 }
 SRWorld >> startXRWithDesktopUser [
-	"The world avatar is created here rather than in #start, so the desktop user can see its head."
-	| xrWithDesktop |
-	self class current ifNotNil: [^ self error: 'A world is already running!'].
-	avatar ifNil: [
-		avatar := SRAvatar new.
-		self addChild: avatar].
-	xrWithDesktop := SRRaylibRendererXRWithDesktopUser new.
-	xrWithDesktop addDesktopUserTo: self.
-	self
-		isXR: true;
-		renderer: xrWithDesktop;
-		start.
+
+	self assertWorldIsNotRunning.
+	self avatars ifNotEmpty: [
+		self confirmUsingExistingAvatars ifTrue: [self start].
+		^ self].
+	self addChild: SRAvatar xr.
+	self addDesktopUser.
+	self start.
+]
+
+{
+	#category : #running,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:14'
+}
+SRWorld >> startXrInput [
+	self log: 'initXrInput'.
+	self initXrInput.
+	self log: 'initXrHandTracking'.
+	supportsHandTracking := SRAvatar handTracking and: [self initXrHandTracking].
+	supportsHandTracking ifTrue: [self enableHandTracking].
+	Transcript showln: 'Handtracking: ', supportsHandTracking asString.
 ]
 
 {
@@ -1639,7 +1915,7 @@ SRWorld >> steppedObjectsBuffer [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo 11/2/2026 15:10'
+	#'squeak_changestamp' : 'phkeese 12/9/2026 15:00'
 }
 SRWorld >> stop [
 
@@ -1648,6 +1924,11 @@ SRWorld >> stop [
 		isRunning: false;
 		allDo: #onWorldStopped.
 	pendingFrameActions := nil.
+	(Smalltalk at: #XRWorld ifAbsent: [nil]) ifNotNil: [:world |
+		self == world ifTrue: [
+			Smalltalk globals removeKey: #XRWorld
+		]
+	]
 ]
 
 {
@@ -1691,20 +1972,21 @@ SRWorld >> suspend [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo 10/23/2026 15:05'
+	#'squeak_changestamp' : 'leo-MCPServer 11/22/2026 16:36'
 }
-SRWorld >> updateActions [
+SRWorld >> updateActions: deltaTime [
 
 	self isXR ifTrue: [
 		self changed: #actionsUpdated with: self pollActions.
-		supportsHandTracking ifTrue: [
+		self supportsHandTracking ifTrue: [
 			self changed: #handJointsUpdated with: self pollHandJoints]].
+	self changed: #desktopInputUpdated with: deltaTime.
 	self processKeyInput.
 ]
 
 {
 	#category : #'render-loop',
-	#'squeak_changestamp' : 'lege 7/22/2026 18:35'
+	#'squeak_changestamp' : 'leo-MCPServer 11/22/2026 16:36'
 }
 SRWorld >> updateCameraTransform [
 
@@ -1739,6 +2021,15 @@ SRWorld >> visualEnvironment [
 SRWorld >> visualEnvironment: aVisualEnvironment [
 
 	visualEnvironment := aVisualEnvironment.
+]
+
+{
+	#category : #cache,
+	#'squeak_changestamp' : 'jl-MCPServer 12/15/2026 13:46'
+}
+SRWorld >> wantsHalo [
+
+	^ false
 ]
 
 {

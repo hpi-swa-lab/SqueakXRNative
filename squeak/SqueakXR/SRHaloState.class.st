@@ -79,14 +79,10 @@ SRHaloState >> mixColors: aCollection [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'phkeese 10/13/2026 09:37'
+	#'squeak_changestamp' : 'phkeese 12/21/2026 19:33'
 }
 SRHaloState >> renderOn: anSRRenderer [
 
-	self activeHalo ifNotNil: [:halo |
-		halo target addHighlight: Color green.
-		self gizmoPainter gizmoLine: halo center to: halo target globalTranslation color: Color green.
-	].
 	outlines keysAndValuesDo: [:object :colors | | effectiveColor |
 		effectiveColor := self mixColors: colors.
 		object collisionGeometryDo: [:geom |

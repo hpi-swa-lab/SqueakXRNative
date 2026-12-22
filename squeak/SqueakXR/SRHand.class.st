@@ -5,33 +5,29 @@ Class {
 	#name : #SRHand,
 	#superclass : #SRObject,
 	#instVars : [
-		'aPressed',
 		'actionState',
 		'actions',
 		'avatar',
 		'body',
 		'cursor',
 		'firstIntersection',
-		'grabbedObject',
-		'grabbedRelativeTransform',
 		'halo',
 		'handIndex',
-		'hoveredMenuItem',
 		'inputDebugLabel',
+		'inputSink',
 		'inputState',
 		'lastInputEvent',
-		'menuPressed',
 		'selectedObject',
-		'squeezePressed',
 		'tool',
 		'toolPreview',
-		'triggerPressed',
-		'turnArmed',
-		'xPressed',
-		'grabIntersection'
+		'grabIntersection',
+		'trackedHand',
+		'tracked'
 	],
 	#classVars : [
+		'CursorSpecies',
 		'EndRate',
+		'RunLocomotionLast',
 		'SharedTool',
 		'ShowInputDebug',
 		'StartRate',
@@ -43,14 +39,41 @@ Class {
 }
 
 {
+	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 10:08'
+}
+SRHand class >> cursorSpecies [
+	<preference: 'Cursor Species'
+		category: 'SqueakXR'
+		description: 'Which subclass of SRCursor the hands use as cursor'
+		type: #String>
+
+	^ (CursorSpecies ifNotNil: [Smalltalk classNamed: CursorSpecies asString]) ifNil: [SRPointRayCursor]
+]
+
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese 12/2/2026 15:04'
+}
+SRHand class >> cursorSpecies: aClassOrName [
+
+	CursorSpecies := aClassOrName.
+	self allInstancesDo: [:hand |
+		hand cursor class == self cursorSpecies ifFalse: [
+			hand cursor: self cursorSpecies new
+		]
+	]
+]
+
+{
 	#category : #'instance creation',
-	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 15:32'
+	#'squeak_changestamp' : 'phkeese 12/14/2026 15:02'
 }
 SRHand class >> left [
 
 	^ self new
 		handIndex: self leftIndex;
-		addFirstAction: SRTeleportAction new;
+		perform: (self runLocomotionLast ifTrue: [#addAction:] ifFalse: [#addFirstAction:]) with: SRTeleportAction new;
 		yourself
 ]
 
@@ -67,6 +90,15 @@ SRHand class >> leftIndex [
 SRHand class >> leftRayColor [
 
 	^ Color cyan
+]
+
+{
+	#category : #'instance creation',
+	#'squeak_changestamp' : 'leo-MCPServer 12/16/2026 18:37'
+}
+SRHand class >> new [
+
+	^ super new beController
 ]
 
 {
@@ -90,13 +122,13 @@ SRHand class >> remapGrabDistance: aNumber [
 
 {
 	#category : #'instance creation',
-	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 15:32'
+	#'squeak_changestamp' : 'phkeese 12/14/2026 15:02'
 }
 SRHand class >> right [
 
 	^ self new
 		handIndex: self rightIndex;
-		addFirstAction: SRSnapTurnAction new;
+		perform: (self runLocomotionLast ifTrue: [#addAction:] ifFalse: [#addFirstAction:]) with: SRSnapTurnAction new;
 		yourself
 ]
 
@@ -112,6 +144,30 @@ SRHand class >> rightIndex [
 }
 SRHand class >> rightRayColor [
 	^ Color r: 1.0 g: 0.5 b: 0.5
+]
+
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese 12/14/2026 14:59'
+}
+SRHand class >> runLocomotionLast [
+	<preference: 'Run locomotion actions last'
+		category: 'SqueakXR'
+		description: 'WORKAROUND: Places the locomotion actions last in the actions list to allow other actions to preempt them when processing.'
+		type: #Boolean>
+	
+	"This is a temporary workaround until the new input system is implemented."
+	self flag: #workaround.
+	^ (RunLocomotionLast ifNotNil: [RunLocomotionLast]) ifNil: [false]
+]
+
+{
+	#category : #preferences,
+	#'squeak_changestamp' : 'phkeese 12/14/2026 14:59'
+}
+SRHand class >> runLocomotionLast: aBool [
+	
+	RunLocomotionLast := aBool
 ]
 
 {
@@ -177,20 +233,40 @@ SRHand class >> showInputDebug: aBoolean [
 ]
 
 {
+	#category : #'instance creation',
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:18'
+}
+SRHand class >> trackedWithHandIndex: aHandIndex [
+
+	^ super new
+		handIndex: aHandIndex;
+		beTracking;
+		yourself
+]
+
+{
 	#category : #input,
-	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 14:26'
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:14'
 }
 SRHand >> actionsUpdated: aSRActionStates [
 
+	| readiness |
 	self isRight
 		ifTrue: [self inputState updateActionsRight: aSRActionStates]
 		ifFalse: [self inputState updateActionsLeft: aSRActionStates].
 	
 	actionState := aSRActionStates.
-	self updateTransformFromActions: aSRActionStates.
-	
-	self cursor updateActions: aSRActionStates.
-	self updateFirstIntersection.
+	readiness := self inputState aimReady.
+	readiness isJustPressed ifTrue: [self cursor visible: true].
+	readiness isJustReleased ifTrue: [self cursor visible: false].
+	readiness isPressed
+		ifTrue: [
+			self updateTransformFromAimPose.
+			self cursor updateActions: aSRActionStates.
+			self updateFirstIntersection]
+		ifFalse: [
+			"Keeps the target for the frame that releases the trigger, so it receives the release."
+			self trigger isJustReleased ifFalse: [firstIntersection := nil]].
 	self performActions.
 ]
 
@@ -214,6 +290,25 @@ SRHand >> addActions: aList [
 ]
 
 {
+	#category : #initialization,
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 18:54'
+}
+SRHand >> addControllerBody [
+
+	body := SRCube new
+		scale: 6cm asVector3;
+		ignoreCollision: true;
+		yourself.
+	self addChild: body.
+	self addChild: (SRCube new
+		scale: 4cm@10cm@4cm;
+		rotation: (Quaternion angle: -45 axis: Vector3 right);
+		position: 0@ -5cm@5cm;
+		ignoreCollision: true
+	).
+]
+
+{
 	#category : #actions,
 	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 14:56'
 }
@@ -221,6 +316,26 @@ SRHand >> addFirstAction: anSRHandAction [
 
 	anSRHandAction hand: self.
 	actions addFirst: anSRHandAction.
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRHand >> aimedObjects [
+
+	^ self cursorTarget
+		ifNil: [#()]
+		ifNotNil: [:target | target ancestorChain]
+]
+
+{
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRHand >> any: objects claim: claimSelector satisfies: claimTest [
+
+	^ objects anySatisfy: [:object | claimTest value: (object perform: claimSelector)]
 ]
 
 {
@@ -261,6 +376,29 @@ SRHand >> basicTool: aTool [
 ]
 
 {
+	#category : #initialization,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
+}
+SRHand >> beController [
+
+	tracked := false.
+	self addControllerBody.
+]
+
+{
+	#category : #initialization,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
+}
+SRHand >> beTracking [
+
+	tracked := true.
+	trackedHand := self isLeft
+		ifTrue: [SRTrackedHand left]
+		ifFalse: [SRTrackedHand right].
+	self cursor visible: false.
+]
+
+{
 	#category : #accessing,
 	#'squeak_changestamp' : 'MCPServer (jl) 11/10/2026 18:06'
 }
@@ -289,7 +427,7 @@ SRHand >> collisionGeometry [
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'phkeese 9/24/2026 14:31'
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 18:54'
 }
 SRHand >> color [
 	^ self isLeft ifTrue: [ Color blue ] ifFalse: [ Color red ].
@@ -343,12 +481,26 @@ SRHand >> cursorTarget [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 15:01'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:48'
 }
 SRHand >> forget: anSRObject [
 
 	actions do: [:action | action forget: anSRObject].
 	selectedObject == anSRObject ifTrue: [selectedObject := nil].
+	inputSink == anSRObject ifTrue: [inputSink := nil].
+]
+
+{
+	#category : #grabbing,
+	#'squeak_changestamp' : 'SqueakXR-MCPServer 12/17/2026 12:09'
+}
+SRHand >> grab: anSRObject [
+	"As if the squeeze had taken it: it follows this hand until the squeeze is released or the hand forgets it (#forget:). Answers nil when the hand cannot grab."
+	actions do: [:each |
+		(each isKindOf: SRGrabAction) ifTrue: [
+			each prepareGrab: anSRObject; startGrabbing: anSRObject.
+			^ anSRObject]].
+	^ nil
 ]
 
 {
@@ -368,6 +520,17 @@ SRHand >> grabbedObject [
 
 	actions do: [:action | action grabbedObject ifNotNil: [:object | ^ object]].
 	^ nil
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRHand >> grabbedObjects [
+
+	^ self grabbedObject
+		ifNil: [#()]
+		ifNotNil: [:object | {object}]
 ]
 
 {
@@ -439,62 +602,56 @@ SRHand >> highlightSelectedObject [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'MCPServer (jl) 11/10/2026 17:49'
+	#'squeak_changestamp' : 'leo 12/17/2026 19:00'
 }
 SRHand >> initialize [
 
 	super initialize.
 	
-	triggerPressed := false.
-	aPressed := false.
-	squeezePressed := false.
-	xPressed := false.
-	
-	inputState := SRHandInputState new.
 	actions := OrderedCollection new.
 	
-	self cursor: SRPointRayCursor new.
+	self cursor: self class cursorSpecies new.
 	
 	self addActions: {
 		SRSetFocusAction new.
-		SRHighlightTargetsAction new.
-		SROpenHaloAction new.
+		"TODO: highlighting has been repurposed for halo stuff and is much more intrusive now. If normal operations require highlighting, we need to split this into two separate systems."
+		"SRHighlightTargetsAction new."
+		SRStartHaloSelectionAction new.
 		SROpenMenuAction new.
 		SRGrabAction new.
 		SRSendInputAction new.
 	}.
-	
-	body := SRCube new
-		scale: 6cm asVector3;
-		ignoreCollision: true;
-		yourself.
-	self addChild: body.
-	self addChild: (SRCube new
-		scale: 4cm@10cm@4cm;
-		rotation: (Quaternion angle: -45 axis: Vector3 right);
-		position: 0@ -5cm@5cm;
-		ignoreCollision: true
-	).
 ]
 
 {
 	#category : #accessing,
-	#'squeak_changestamp' : 'lege 8/6/2026 16:47'
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:05'
 }
-SRHand >> inputState [
-
-	^ inputState
+SRHand >> inputSink [
+	
+	^ inputSink
 ]
 
 {
-	#category : #testing,
-	#'squeak_changestamp' : 'jl-MCPServer 11/23/2026 16:25'
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese 12/17/2026 15:06'
 }
-SRHand >> isAimingAtSelectedMorphPanel [
-	"The stick walks while it merely hovers a panel; a trigger press on the panel hands it the stick."
-	^ self morphPanelUnderRay
-		ifNil: [false]
-		ifNotNil: [:panel | panel hasKeyboardFocus]
+SRHand >> inputSink: anObject [
+	
+	"Install an input sink to route inputs to (see SRSendInputAction) by default."
+	inputSink := anObject
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
+}
+SRHand >> inputState [
+
+	inputState ifNil: [
+		inputState := self newInputState.
+		inputState aimReady isPressed ifFalse: [self cursor visible: false]].
+	^ inputState
 ]
 
 { #category : #testing }
@@ -538,6 +695,31 @@ SRHand >> morphPanelUnderRay [
 ]
 
 {
+	#category : #input,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
+}
+SRHand >> newInputState [
+
+	^ tracked
+		ifTrue: [self newTrackedInputState]
+		ifFalse: [SRHandInputState new]
+]
+
+{
+	#category : #input,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
+}
+SRHand >> newTrackedInputState [
+
+	| aWorld |
+	aWorld := self world.
+	(aWorld notNil and: [aWorld isXR]) ifFalse: [^ SRNullHandInputAdapter new].
+	aWorld isXrHandInteractionAvailable ifTrue: [^ SRHandInteractionInputAdapter new].
+	aWorld isXrHandTrackingAimAvailable ifTrue: [^ SRHandTrackingAimInputAdapter new].
+	^ SRNullHandInputAdapter new
+]
+
+{
 	#category : #debugging,
 	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:00'
 }
@@ -548,12 +730,22 @@ SRHand >> noteInputEvent: aString [
 
 {
 	#category : #events,
-	#'squeak_changestamp' : 'MCPServer 8/10/2026 17:33'
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
 }
 SRHand >> onWorldChanged: oldWorld [
 
-	oldWorld ifNotNil: [oldWorld removeDependent: self].
-	self world ifNotNil: [:each | each addDependent: self].
+	super onWorldChanged: oldWorld.
+	inputState := nil.
+]
+
+{
+	#category : #events,
+	#'squeak_changestamp' : 'leo-MCPServer 12/17/2026 18:31'
+}
+SRHand >> onWorldStarted [
+
+	super onWorldStarted.
+	inputState := nil.
 ]
 
 {
@@ -565,6 +757,15 @@ SRHand >> opposite [
 	^self isRight 
 		ifTrue: [self avatar leftHand]
 		ifFalse: [self avatar rightHand]
+]
+
+{
+	#category : #accessing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRHand >> otherHand [
+
+	^ self avatar ifNotNil: [self opposite]
 ]
 
 {
@@ -655,8 +856,35 @@ SRHand >> squeeze [
 ]
 
 {
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRHand >> stickIsClaimed [
+
+	^ (self stickIsClaimedBy: #aimedObjects claim: #aimedStickClaim)
+		or: [self stickIsClaimedBy: #grabbedObjects claim: #grabbedStickClaim]
+]
+
+{
+	#category : #testing,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 16:27'
+}
+SRHand >> stickIsClaimedBy: objectsSelector claim: claimSelector [
+
+	^ (self
+		any: (self perform: objectsSelector)
+		claim: claimSelector
+		satisfies: [:claim | SRStickClaim claimsActiveHand: claim])
+			or: [self otherHand notNil and: [
+				self
+					any: (self otherHand perform: objectsSelector)
+					claim: claimSelector
+					satisfies: [:claim | SRStickClaim claimsOtherHand: claim]]]
+]
+
+{
 	#category : #actions,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 13:43'
+	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 18:46'
 }
 SRHand >> teleport [
 
@@ -664,7 +892,7 @@ SRHand >> teleport [
 	self world ifNil: [^ self].
 	hit := self rayForward castNearestSolid: self world.
 	hit ifNil: [^ self].
-	(avatar ifNil: [self world avatar]) teleportTo: hit point.
+	avatar teleportTo: hit point.
 ]
 
 {
@@ -696,6 +924,15 @@ SRHand >> topButton [
 ]
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 18:54'
+}
+SRHand >> trackedHand [
+
+	^ trackedHand
+]
+
+{
 	#category : #input,
 	#'squeak_changestamp' : 'lege 8/6/2026 19:05'
 }
@@ -706,31 +943,15 @@ SRHand >> trigger [
 
 {
 	#category : #updating,
-	#'squeak_changestamp' : 'jl-MCPServer 11/20/2026 13:42'
-}
-SRHand >> update: aSymbol with: anObject [
-	"Controller input belongs to the world avatar; any other avatar is driven by SRXRInputEmulator."
-	(aSymbol = #actionsUpdated and: [avatar == self world avatar])
-		ifTrue: [self actionsUpdated: anObject]
-]
-
-{
-	#category : #updating,
-	#'squeak_changestamp' : 'phkeese 11/16/2026 15:35'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:43'
 }
 SRHand >> updateFirstIntersection [
-	"Update the intersection used for cursorPoint and cursorTarget.
-	Grabbed objects override all other collisions and second-pass objects are preferred over all others."
+	"Grabbed objects override all other collisions."
 
-	| all secondPass grabbed |
-	self grabbedObject ifNotNil: [
-		grabbed := self cursor intersectionsSelect: [:inter | inter object = self grabbedObject].
-		firstIntersection := self selectIntersection: grabbed
-	] ifNil: [
-		all := self cursor intersections.
-		secondPass := all select: [:inter | inter object renderInSecondPass].
-		firstIntersection := (self selectIntersection: secondPass) ifNil: [self selectIntersection: all].
-	]
+	| grabbed |
+	self grabbedObject ifNil: [^ self selectTargetsFrom: self cursor intersections].
+	grabbed := self cursor intersectionsSelect: [:inter | inter object = self grabbedObject].
+	firstIntersection := self selectIntersection: grabbed.
 ]
 
 {
@@ -778,12 +999,12 @@ SRHand >> updateToolPreview [
 
 {
 	#category : #input,
-	#'squeak_changestamp' : 'MCPServer (leo) 11/6/2026 16:34'
+	#'squeak_changestamp' : 'leo-MCPServer 12/16/2026 18:14'
 }
-SRHand >> updateTransformFromActions: aSRActionStates [
-	
+SRHand >> updateTransformFromAimPose [
+
 	| pose |
-	pose := aSRActionStates aimPoses at: self handIndex.
+	pose := self inputState aimPose.
 	self translation: pose position;
 		rotation: pose orientation
 ]

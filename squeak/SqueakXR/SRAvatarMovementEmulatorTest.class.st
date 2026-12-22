@@ -73,12 +73,12 @@ SRAvatarMovementEmulatorTest >> testFlyingTurnsTheView [
 
 {
 	#category : #tests,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:59'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRAvatarMovementEmulatorTest >> testStrafingRightGoesToThePlayersRight [
 
 	| before fly stick |
-	SRAvatar locomotionStyle == #continuous ifFalse: [^ self].
+	avatar locomotionStyle == #continuous ifFalse: [^ self].
 	emulator updateAvatarCamera.
 	before := avatar translation.
 	emulator moveStrafe: 1 advance: 0 lift: 0 deltaSeconds: 1.0.

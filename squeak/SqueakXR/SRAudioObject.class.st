@@ -10,6 +10,15 @@ Class {
 }
 
 {
+	#category : #accessing,
+	#'squeak_changestamp' : 'jl-MCPServer 11/25/2026 12:33'
+}
+SRAudioObject class >> alContext [
+	"Buffers and sources belong to this context: a new one has none of them."
+	^ ALContext
+]
+
+{
 	#category : #preferences,
 	#'squeak_changestamp' : 'MCPServer (SqueakXR) 11/12/2026 14:25'
 }
@@ -94,7 +103,7 @@ SRAudioObject class >> ensureOpenAL [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo-MCPServer 11/18/2026 16:42'
+	#'squeak_changestamp' : 'leo-MCPServer 12/11/2026 15:51'
 }
 SRAudioObject class >> initialize [
 
@@ -102,6 +111,9 @@ SRAudioObject class >> initialize [
 
 	super initialize.
 	Smalltalk addToStartUpList: self.
+	"A world still finishing its frame would reopen OpenAL."
+	SRWorld initialize.
+	Smalltalk addToShutDownList: self after: SRWorld.
 ]
 
 {
@@ -153,6 +165,16 @@ SRAudioObject class >> setup [
 ]
 
 {
+	#category : #'system startup',
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 14:58'
+}
+SRAudioObject class >> shutDown: quitting [
+
+	"OpenAL's mixer thread must be stopped before the process exits, or its static destructors abort."
+	quitting ifTrue: [self teardown]
+]
+
+{
 	#category : #'as yet unclassified',
 	#'squeak_changestamp' : 'MCPServer (SqueakXR) 11/6/2026 15:06'
 }
@@ -187,6 +209,16 @@ SRAudioObject class >> teardown [
 	ALDevice ifNotNil: [
  		OpenAL alcCloseDevice: ALDevice.
 		ALDevice := nil].
+]
+
+{
+	#category : #'xr menu',
+	#'squeak_changestamp' : 'leo-MCPServer 11/26/2026 17:24'
+}
+SRAudioObject class >> xrMenuSetup: aMenu [
+
+	<xrMenu: #(world debug) label: 'Setup Audio' priority: 445>
+	self setup
 ]
 
 {

@@ -43,25 +43,45 @@ SRAvatarTest >> avatarOnFloorAtY: aHeight [
 ]
 
 {
+	#category : #helpers,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 19:40'
+}
+SRAvatarTest >> morphPanelIn: aWorld [
+
+	^ aWorld addChild: SRMorphPanel new
+]
+
+{
+	#category : #helpers,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 19:40'
+}
+SRAvatarTest >> planeOf: aMorphPanel [
+
+	^ aMorphPanel children detect: [:each | each isKindOf: SRPlane]
+]
+
+{
 	#category : #running,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:59'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRAvatarTest >> setUp [
 
 	super setUp.
-	savedLocomotionStyle := SRAvatar classPool at: #ContinuousLocomotion ifAbsent: [nil].
+	savedLocomotionStyle := #(#ContinuousLocomotionOnDesktop #ContinuousLocomotionInXR) collect: [:each | SRAvatar classPool at: each].
 	savedWalkSpeed := SRAvatar classPool at: #WalkSpeed ifAbsent: [nil].
-	SRAvatar classPool at: #ContinuousLocomotion put: nil.
+	SRAvatar continuousLocomotionOnDesktop: nil; continuousLocomotionInXR: nil.
 	SRAvatar classPool at: #WalkSpeed put: nil.
 ]
 
 {
 	#category : #running,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:59'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRAvatarTest >> tearDown [
 
-	SRAvatar classPool at: #ContinuousLocomotion put: savedLocomotionStyle.
+	SRAvatar
+		continuousLocomotionOnDesktop: savedLocomotionStyle first;
+		continuousLocomotionInXR: savedLocomotionStyle second.
 	SRAvatar classPool at: #WalkSpeed put: savedWalkSpeed.
 	super tearDown.
 ]
@@ -89,6 +109,23 @@ SRAvatarTest >> testCancellingTheTeleportAimHidesTheWholePreviewWithoutTeleporti
 ]
 
 {
+	#category : #'\'tests - locomotion\'',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRAvatarTest >> testDesktopAndHeadsetAvatarsHaveTheirOwnLocomotion [
+	| desktop headset |
+	desktop := SRAvatar inputStrategy: SRDesktopInputStrategy new renderer: SRTestRenderer flat.
+	headset := SRAvatar inputStrategy: SRXRControllerInputStrategy new renderer: SRTestRenderer xr.
+	SRAvatar continuousLocomotionOnDesktop: true; continuousLocomotionInXR: false.
+	self assert: desktop stickWalksThePlayer.
+	self assert: #teleport equals: headset locomotionStyle.
+	headset continuousLocomotion: true.
+	desktop continuousLocomotion: false.
+	self assert: SRAvatar continuousLocomotionInXR.
+	self deny: SRAvatar continuousLocomotionOnDesktop.
+]
+
+{
 	#category : #'tests - locomotion',
 	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:59'
 }
@@ -105,6 +142,20 @@ SRAvatarTest >> testDuckingDoesNotMoveTheRig [
 			stickMotion: nil
 			dt: 0.05.
 		self assert: correction y abs < 0.01].
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:58'
+}
+SRAvatarTest >> testEveryAvatarHasAHeadMarkerColoredByItsInput [
+
+	| avatar |
+	self assert: SRAvatar xr headMarker color = Color cyan.
+	self assert: SRAvatar desktop headMarker color = Color orange.
+	avatar := SRAvatar new.
+	avatar inputStrategy: SRXRControllerInputStrategy new.
+	self assert: avatar headMarker color = Color cyan.
 ]
 
 {
@@ -155,12 +206,12 @@ SRAvatarTest >> testLeaningIntoAWallDoesNotMoveTheWorld [
 
 {
 	#category : #tests,
-	#'squeak_changestamp' : 'jl-MCPServer 11/23/2026 16:25'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRAvatarTest >> testLeftStickWalksUntilATriggerSelectsTheAimedPanel [
 	| avatar world panel |
 	avatar := SRAvatar new.
-	SRAvatar locomotionStyle: #continuous.
+	avatar continuousLocomotion: true.
 	avatar leftHand inputState joystick vertical: 1.
 	world := SRWorld new.
 	panel := SRMorphPanel new.
@@ -190,6 +241,74 @@ SRAvatarTest >> testLocomotionIsOffUntilAnApplicationAsksForIt [
 
 {
 	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:46'
+}
+SRAvatarTest >> testOnlyItsOwnAvatarSeesTheSkyBox [
+
+	| avatar skyBox |
+	avatar := SRAvatar new.
+	skyBox := avatar camera children detect: [:each | each isKindOf: SRSkyBox].
+	SRRenderingAvatarVariable value: avatar during: [self assert: skyBox isDescendantOfCurrentlyRenderingAvatar].
+	SRRenderingAvatarVariable value: SRAvatar new during: [self deny: skyBox isDescendantOfCurrentlyRenderingAvatar].
+	self deny: skyBox isDescendantOfCurrentlyRenderingAvatar.
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 19:40'
+}
+SRAvatarTest >> testRightStickSmoothTurnsUnlessTheAimedMorphPanelHasFocus [
+
+	| saved avatar facing world panel |
+	saved := SRAvatar turnStyle.
+	[SRAvatar turnStyle: #smooth.
+	avatar := SRAvatar new.
+	world := SRWorld new.
+	panel := self morphPanelIn: world.
+	world keyboardFocus: panel.
+	facing := avatar rotation.
+	avatar rightHand joystick horizontal: 1.
+	self aim: avatar rightHand at: (self planeOf: panel).
+	avatar updateSmoothTurn: 0.5.
+	self assert: facing equals: avatar rotation.
+	world keyboardFocus: nil.
+	avatar updateSmoothTurn: 0.5.
+	self deny: facing = avatar rotation]
+		ensure: [SRAvatar turnStyle: saved].
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 19:40'
+}
+SRAvatarTest >> testRightStickSnapTurnsUnlessTheAimedMorphPanelHasFocus [
+
+	| saved avatar action facing world panel |
+	saved := SRAvatar turnStyle.
+	[SRAvatar turnStyle: #snap.
+	avatar := SRAvatar new.
+	action := SRSnapTurnAction new hand: avatar rightHand; yourself.
+	world := SRWorld new.
+	panel := self morphPanelIn: world.
+	world keyboardFocus: panel.
+	facing := avatar rotation.
+	avatar rightHand joystick horizontal: 1.
+	self aim: avatar rightHand at: (self planeOf: panel).
+	action run: avatar rightHand inputState.
+	self assert: facing equals: avatar rotation.
+	world keyboardFocus: nil.
+	action run: avatar rightHand inputState.
+	self assert: facing equals: avatar rotation.
+	avatar rightHand joystick horizontal: 0.
+	action run: avatar rightHand inputState.
+	avatar rightHand joystick horizontal: 1.
+	action run: avatar rightHand inputState.
+	self deny: facing = avatar rotation]
+		ensure: [SRAvatar turnStyle: saved].
+]
+
+{
+	#category : #tests,
 	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 15:32'
 }
 SRAvatarTest >> testSmoothTurningFollowsTheRightStick [
@@ -204,6 +323,30 @@ SRAvatarTest >> testSmoothTurningFollowsTheRightStick [
 		turnBy: SRAvatar smoothTurnSpeed * 0.5;
 		rotation.
 	self assert: expected equals: avatar rotation]
+		ensure: [SRAvatar turnStyle: saved].
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'jl-MCPServer 11/25/2026 16:55'
+}
+SRAvatarTest >> testSmoothTurningLeavesTheStickToAFocusedPanelUnderTheRay [
+	| saved avatar world panel before |
+	saved := SRAvatar turnStyle.
+	[SRAvatar turnStyle: #smooth.
+	avatar := SRAvatar new.
+	world := SRWorld new.
+	panel := SRMorphPanel new.
+	world addChild: panel.
+	world keyboardFocus: panel.
+	self aim: avatar rightHand at: (panel children detect: [:each | each isKindOf: SRPlane]).
+	avatar rightHand joystick horizontal: 0.2.
+	before := avatar rotation.
+	avatar updateSmoothTurn: 0.5.
+	self assert: before equals: avatar rotation.
+	self aim: avatar rightHand at: SRObject new.
+	avatar updateSmoothTurn: 0.5.
+	self deny: before = avatar rotation]
 		ensure: [SRAvatar turnStyle: saved].
 ]
 
@@ -230,21 +373,21 @@ SRAvatarTest >> testStandingOnTheFloorDoesNotFreezeTheCorrection [
 
 {
 	#category : #'tests - locomotion',
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:59'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
 }
 SRAvatarTest >> testStickWalksOnlyInContinuousStyle [
 
 	| avatar |
 	avatar := SRAvatar new.
-	SRAvatar locomotionStyle: #teleport.
+	avatar continuousLocomotion: false.
 	self deny: avatar stickWalksThePlayer.
-	SRAvatar locomotionStyle: #continuous.
+	avatar continuousLocomotion: true.
 	self assert: avatar stickWalksThePlayer.
 ]
 
 {
 	#category : #tests,
-	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:59'
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:27'
 }
 SRAvatarTest >> testTeleportBringsOpenMenusAlongButLeavesThePreviewBehind [
 
@@ -253,7 +396,7 @@ SRAvatarTest >> testTeleportBringsOpenMenusAlongButLeavesThePreviewBehind [
 	avatar := SRAvatar new translation: 10.0 @ 4.0 @ 10.0; yourself.
 	avatar camera translation: -1.5 @ 1.7 @ -2.3.
 	scene addChild: avatar.
-	menu := SRMenu new translation: 1 @ 1.5 @ -2; yourself.
+	menu := SRMenu new translation: 1 @ 1.5 @ -2; avatar: avatar; yourself.
 	scene addChild: menu.
 	preview := SRTeleportPreview new translation: 9 @ 0 @ 9; yourself.
 	scene addChild: preview.
@@ -294,6 +437,24 @@ SRAvatarTest >> testTeleportLeavesNoCorrectionToWalkOff [
 ]
 
 {
+	#category : #'\'tests\'',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRAvatarTest >> testTeleportLeavesTheMenusOfOtherAvatarsBehind [
+	| scene avatar other menu |
+	scene := SRObject new.
+	avatar := SRAvatar new.
+	other := SRAvatar new.
+	scene addChild: avatar; addChild: other.
+	menu := SRMenu new translation: 1 @ 1.5 @ -2; avatar: other; yourself.
+	scene addChild: menu.
+	self deny: (avatar travellers includes: menu).
+	avatar teleportTo: 20 @ 0 @ -30.
+	self assert: 0.001 > ((menu globalTranslation - (1 @ 1.5 @ -2)) length).
+	self assert: (other travellers includes: menu).
+]
+
+{
 	#category : #tests,
 	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 14:59'
 }
@@ -310,6 +471,41 @@ SRAvatarTest >> testTeleportPutsTheFeetOnTheTargetNotTheRigOrigin [
 		@ avatar globalTranslation y
 		@ avatar camera globalTranslation z.
 	self assert: (feet - target) length < 0.0001.
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:31'
+}
+SRAvatarTest >> testTheDesktopAvatarIsDrivenByTheDesktopAndRendersTheWindow [
+
+	| avatar |
+	avatar := SRAvatar desktop.
+	self deny: avatar isControllerDriven.
+	self assert: (avatar renderer isKindOf: SRRaylibRendererFlat).
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 17:54'
+}
+SRAvatarTest >> testTheXRAvatarIsDrivenByControllersAndRendersTheHeadset [
+
+	| avatar |
+	avatar := SRAvatar xr.
+	self assert: avatar isControllerDriven.
+	self assert: avatar renderer isXR.
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 11/23/2026 16:15'
+}
+SRAvatarTest >> testTrackedHandsAreOnlyUsedOnceActive [
+
+	| avatar |
+	avatar := SRAvatar new enableHandTracking; yourself.
+	self assert: (avatar trackedHands noneSatisfy: [:each | avatar isUsing: each]).
 ]
 
 {

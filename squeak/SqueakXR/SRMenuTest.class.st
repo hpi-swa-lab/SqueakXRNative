@@ -195,6 +195,18 @@ SRMenuTest >> testAMenuIsNotSomethingToStandOn [
 ]
 
 {
+	#category : #'\'\'\'tests\'\'\'',
+	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
+}
+SRMenuTest >> testASubmenuBelongsToTheAvatarOfItsParent [
+	| avatar menu |
+	avatar := SRAvatar new.
+	menu := SRMenu new avatar: avatar; yourself.
+	SRObject new addChild: menu.
+	self assert: (menu openSubmenuFromItem: nil filledBy: [:each | each]) avatar == avatar.
+]
+
+{
 	#category : #tests,
 	#'squeak_changestamp' : 'MCPServer (leo) 11/9/2026 14:37'
 }
@@ -474,6 +486,20 @@ SRMenuTest >> testRebuildingTheParentKeepsItsSubmenuOpen [
 	self point: hand at: opener.
 	self assert: menu submenu == sub.
 	self assert: opener hovered.
+]
+
+{
+	#category : #tests,
+	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 15:41'
+}
+SRMenuTest >> testRelabelingReadsTheLabelsWhileTheAvatarActs [
+
+	| menu avatar seen |
+	avatar := SRAvatar new.
+	menu := SRMenu new.
+	menu addItem: [seen := SRActingAvatarVariable value. 'row'] action: [] keepOpen: true.
+	SRActingAvatarVariable value: avatar during: [menu labelsChanged].
+	self assert: seen == avatar.
 ]
 
 {

@@ -19,6 +19,24 @@ Class {
 }
 
 {
+	#category : #menu,
+	#'squeak_changestamp' : 'phkeese-MCPServer 12/1/2026 10:11'
+}
+SRCursor class >> menuEntries [
+
+	<xrMenuEntries>
+	^ self subclasses collect: [:sc |
+		SRMenuEntry new
+			setPath: #(world preferences halo)
+			label: 'Use ', sc name
+			priority: 500
+			provider: self
+			action: [SRHand cursorSpecies: sc];
+			keepOpen: true;
+			yourself]
+]
+
+{
 	#category : #collisions,
 	#'squeak_changestamp' : 'phkeese 10/5/2026 15:26'
 }
@@ -212,11 +230,11 @@ SRCursor >> step: deltaTime [
 
 {
 	#category : #helpers,
-	#'squeak_changestamp' : 'phkeese 11/4/2026 13:58'
+	#'squeak_changestamp' : 'leo-MCPServer 11/20/2026 18:26'
 }
 SRCursor >> targetsIn: aSubTree [
-	
-	^ aSubTree allDescendantsSelect: [:object | object collisionGeometry notNil and: [object ignoreCollision not]]
+
+	^ aSubTree allDescendantsSelect: [:object | object isCursorTarget and: [object collisionGeometry notNil]]
 ]
 
 {
