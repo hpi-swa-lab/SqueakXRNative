@@ -47,6 +47,28 @@ Matrix4x4 class >> fromQuaternion: aQuaternion [
 	^ self identity setFromQuaternion: aQuaternion
 ]
 
+{ #category : #'*SqueakXR-Physics' }
+Matrix4x4 >> isRigidlyScaled [
+	"Without skew, mirroring and collapsed axes."
+
+	| x y z |
+	x := self column1.
+	y := self column2.
+	z := self column3.
+	^ ((x cross: y) dot: z) > (x length * y length * z length * 0.99999)
+]
+
+{
+	#category : #'*SqueakXR-Physics',
+	#'squeak_changestamp' : 'leo-MCPServer 12/25/2026 20:30'
+}
+Matrix4x4 >> isUniformlyScaled [
+
+	| scaling |
+	scaling := self scale.
+	^ scaling max - scaling min <= (scaling max * 0.001)
+]
+
 {
 	#category : #'*SqueakXR-helpers',
 	#'squeak_changestamp' : 'MCPServer (jl) 10/21/2026 09:52'
@@ -64,6 +86,15 @@ Matrix4x4 class >> objectLookAt: target from: position up: worldUp [
 		column3: front negated;
 		column4: position;
 		yourself
+]
+
+{ #category : #'*SqueakXR-Physics' }
+Matrix4x4 >> physicsPose [
+
+	| position rotation |
+	position := self translation.
+	rotation := self rotationQuaternion.
+	^ {position x. position y. position z. rotation b. rotation c. rotation d. rotation a} as: FloatArray
 ]
 
 {

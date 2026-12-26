@@ -25,7 +25,8 @@ Class {
 		'visualEnvironment',
 		'worldProcess',
 		'rendererOrchestrator',
-		'avatars'
+		'avatars',
+		'physicsSimulation'
 	],
 	#classVars : [
 		'Current',
@@ -634,7 +635,7 @@ SRWorld class >> shiftValueOffset [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo-MCPServer 12/11/2026 15:51'
+	#'squeak_changestamp' : 'leo-MCPServer 12/23/2026 16:57'
 }
 SRWorld class >> shutDown: quitting [
 
@@ -642,7 +643,7 @@ SRWorld class >> shutDown: quitting [
 
 	| worlds |
 	worlds := self allInstances.
-	worlds do: [:world | world shutDown: quitting].
+	worlds do: [:world | world shutDown: quitting; savePhysics].
 	quitting ifTrue: [worlds do: [:world | world releaseRenderers]].
 ]
 
@@ -1190,15 +1191,13 @@ SRWorld >> initialize [
 	
 ]
 
-{
-	#category : #startup,
-	#'squeak_changestamp' : 'jl-MCPServer 12/4/2026 12:28'
-}
+{ #category : #startup }
 SRWorld >> initializeWorldProcess [
 	
 	self log.
 	self isXR ifTrue: [self startXrInput].
 	Smalltalk at: #XRWorld put: self.
+	self physicsSimulation start.
 	self allDo: #onWorldStarted.
 ]
 
@@ -1459,6 +1458,12 @@ SRWorld >> pendingFrameActions [
 	^ pendingFrameActions ifNil: [pendingFrameActions := OrderedCollection new]
 ]
 
+{ #category : #accessing }
+SRWorld >> physicsSimulation [
+
+	^ physicsSimulation ifNil: [physicsSimulation := SRPhysicsSimulation new]
+]
+
 { #category : #'as yet unclassified' }
 SRWorld >> pollActions [
 
@@ -1620,13 +1625,11 @@ SRWorld >> resume [
 		worldProcess resume].
 ]
 
-{
-	#category : #running,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 16:59'
-}
+{ #category : #running }
 SRWorld >> runLoop [
 
 	self loop.
+	self physicsSimulation stop.
 	self rendererOrchestrator shutDown
 ]
 
@@ -1760,6 +1763,15 @@ SRWorld >> runStartScriptOnce [
 ]
 
 {
+	#category : #'as yet unclassified',
+	#'squeak_changestamp' : 'leo-MCPServer 12/23/2026 16:57'
+}
+SRWorld >> savePhysics [
+
+	physicsSimulation ifNotNil: [physicsSimulation saveVelocities].
+]
+
+{
 	#category : #'frame buffers',
 	#'squeak_changestamp' : 'MCPServer (MCPServer) 10/21/2026 15:00'
 }
@@ -1855,13 +1867,14 @@ SRWorld >> startFullscreen [
 
 {
 	#category : #'as yet unclassified',
-	#'squeak_changestamp' : 'leo-MCPServer 11/18/2026 16:45'
+	#'squeak_changestamp' : 'leo-MCPServer 12/23/2026 16:57'
 }
 SRWorld >> startUp: resuming [
 
 	self log.
 	resuming ifTrue: [
 		self invalidateCache.
+		physicsSimulation ifNotNil: [physicsSimulation processRestarted].
 		needsSetup := self isRunning].
 	self resume
 ]

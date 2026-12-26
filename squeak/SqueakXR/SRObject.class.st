@@ -1102,6 +1102,27 @@ SRObject >> isOpen [
 	^ parent notNil
 ]
 
+{ #category : #'*SqueakXR-Physics' }
+SRObject >> isPhysicsBody [
+
+	^ false
+]
+
+{
+	#category : #'*SqueakXR-Physics',
+	#'squeak_changestamp' : 'leo-MCPServer 12/25/2026 18:03'
+}
+SRObject >> isPhysicsObject [
+
+	^ false
+]
+
+{ #category : #'*SqueakXR-Physics' }
+SRObject >> isPhysicsShape [
+
+	^ false
+]
+
 {
 	#category : #rendering,
 	#'squeak_changestamp' : 'phkeese 12/15/2026 16:49'

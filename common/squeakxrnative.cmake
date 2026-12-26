@@ -16,5 +16,7 @@ if(ENABLE_RLOPENXR)
   target_link_libraries(${CMAKE_PROJECT_NAME} rlOpenXR)
 endif()
 
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/physics ${CMAKE_BINARY_DIR}/physics)
+
 # Always linked
-target_link_libraries(${CMAKE_PROJECT_NAME} raylib)
+target_link_libraries(${CMAKE_PROJECT_NAME} raylib squeakxrphysics)

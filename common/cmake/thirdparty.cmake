@@ -153,3 +153,51 @@ if(ENABLE_RLOPENXR)
 
     FetchContent_MakeAvailable(rlOpenXR)
 endif()
+
+# ==== Jolt Physics ====
+
+FetchContent_Declare(JoltPhysics
+    GIT_REPOSITORY https://github.com/jrouwe/JoltPhysics.git
+    GIT_TAG v5.7.0
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR Build
+)
+
+# 32 bits each for the layers and the mask of a body. Jolt declares this as a
+# cache variable, which would silently override a normal one.
+set(OBJECT_LAYER_BITS 64 CACHE STRING "Number of bits in ObjectLayer" FORCE)
+
+foreach(option
+    ENABLE_ALL_WARNINGS
+    INTERPROCEDURAL_OPTIMIZATION
+    GENERATE_DEBUG_SYMBOLS
+    USE_STATIC_MSVC_RUNTIME_LIBRARY
+    DEBUG_RENDERER_IN_DEBUG_AND_RELEASE
+    PROFILER_IN_DEBUG_AND_RELEASE
+    FLOATING_POINT_EXCEPTIONS_ENABLED
+    ENABLE_OBJECT_STREAM
+    ENABLE_INSTALL
+    JPH_USE_DX12
+    JPH_USE_VK
+    JPH_USE_MTL
+    JPH_USE_CPU_COMPUTE
+)
+    set(${option} OFF CACHE BOOL "" FORCE)
+endforeach()
+
+# An unoptimised Jolt is about 30 times slower, too slow for the step rate.
+if(MSVC)
+    set(PHYSICS_OPTIMIZATION_FLAGS /O2 /Ob2)
+    # /RTC1 conflicts with /O2. Jolt's directory copies the flags when it is added.
+    set(CXX_FLAGS_DEBUG_BACKUP "${CMAKE_CXX_FLAGS_DEBUG}")
+    string(REGEX REPLACE "/RTC[1csu]+" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+else()
+    set(PHYSICS_OPTIMIZATION_FLAGS -O3)
+endif()
+
+FetchContent_MakeAvailable(JoltPhysics)
+target_compile_options(Jolt PRIVATE ${PHYSICS_OPTIMIZATION_FLAGS})
+
+if(MSVC)
+    set(CMAKE_CXX_FLAGS_DEBUG "${CXX_FLAGS_DEBUG_BACKUP}")
+endif()

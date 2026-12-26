@@ -86,6 +86,17 @@ SRFrame >> deltaTime: aNumber [
 ]
 
 {
+	#category : #physics,
+	#'squeak_changestamp' : 'leo-MCPServer 12/25/2026 20:58'
+}
+SRFrame >> dispatchCollisions [
+
+	[self physicsSimulation dispatchCollisions]
+		on: self class exceptionSet
+		do: [:error | self handleError: error].
+]
+
+{
 	#category : #processing,
 	#'squeak_changestamp' : 'MCPServer (leo) 10/28/2026 18:03'
 }
@@ -184,6 +195,12 @@ SRFrame >> needsView [
 	^ viewsSeen > viewsDone
 ]
 
+{ #category : #physics }
+SRFrame >> physicsSimulation [
+
+	^ self world physicsSimulation
+]
+
 {
 	#category : #processing,
 	#'squeak_changestamp' : 'MCPServer (leo) 10/28/2026 18:03'
@@ -195,14 +212,41 @@ SRFrame >> prepareFrame [
 	self world prepareFrame
 ]
 
-{
-	#category : #processing,
-	#'squeak_changestamp' : 'leo-MCPServer 11/22/2026 16:36'
-}
+{ #category : #processing }
 SRFrame >> process [
 
-	self updateActions; stepObjects.
+	self
+		pullPhysics;
+		dispatchCollisions;
+		updateActions;
+		stepObjects;
+		pushPhysics.
 	[self prepareFrame; renderObjects] ensure: [self completeFrame].
+]
+
+{
+	#category : #physics,
+	#'squeak_changestamp' : 'leo-MCPServer 12/25/2026 20:58'
+}
+SRFrame >> pullPhysics [
+
+	isOld ifTrue: [^ self].
+	self physicsSimulation deltaTime: deltaTime.
+	self pushPhysics.
+	[self physicsSimulation pull]
+		on: self class exceptionSet
+		do: [:error | self handleError: error].
+]
+
+{
+	#category : #physics,
+	#'squeak_changestamp' : 'leo-MCPServer 12/25/2026 20:58'
+}
+SRFrame >> pushPhysics [
+
+	[self physicsSimulation pushChanges]
+		on: self class exceptionSet
+		do: [:error | self handleError: error].
 ]
 
 {

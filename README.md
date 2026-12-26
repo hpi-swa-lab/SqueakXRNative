@@ -91,7 +91,7 @@ On desktop, SqueakXR runs in a regular Squeak VM that loads the `squeakxrnative`
 #### Prerequisites
 
 - CMake 3.22.1 or newer and a C/C++ compiler (MSVC, GCC/Clang or Xcode command line tools).
-- raylib, rlOpenXR and GLFW are fetched and built automatically during the CMake configure step.
+- raylib, rlOpenXR, GLFW and Jolt Physics are fetched and built automatically during the CMake configure step.
 - **Linux only**: the GLFW build needs the X11/Wayland headers, e.g. on Debian/Ubuntu: `sudo apt install libwayland-dev libxkbcommon-dev xorg-dev`.
 
 #### Compile the library
@@ -111,6 +111,8 @@ This produces `libsqueakxrnative.dylib` (macOS), `libsqueakxrnative.so` (Linux) 
 - **With OpenXR**: omit the flag (or pass `-DENABLE_RLOPENXR=ON`). This requests OpenGL 4.3, which SteamVR needs.
 
 The option is cached in `build/`. When switching between the two, delete the `build/` directory first.
+
+To check the native physics code without Squeak, run `cmake --build build --target physicscheck` and then `build/physics/physicscheck` (in a subdirectory for the configuration on Windows).
 
 #### Install the library
 
@@ -190,6 +192,34 @@ Objects will stop rendering if an error occurs within their `renderOn:` method.
 
 It is often not necessary to override `renderOn:`.
 Consider if you can achieve the same thing by adding children to your object (e.g. `SRCube` for displaying a cube).
+
+#### Physics
+
+Add an `SRPhysicsBody` with at least one shape to give an object rigid body physics.
+The body moves, and its other children, such as an `SRCube`, move with it.
+
+```
+body := SRPhysicsBody new
+	addChild: (SRPhysicsShapeBox new size: 20cm @ 20cm @ 20cm);
+	addChild: (SRCube new scale: 20cm @ 20cm @ 20cm);
+	translation: 0 @ 2 @ -1;
+	yourself.
+world addChild: body.
+```
+
+- **Shapes**: `SRPhysicsShapeBox`, `SRPhysicsShapeSphere` and `SRPhysicsShapeCapsule`. Only direct children of a body count; a body can have several.
+- **Motion types**: `beDynamic` (default) for bodies moved by physics, `beKinematic` for bodies that you move and that push others, `beStatic` for floors and walls.
+- **Motion**: `linearVelocity:`, `angularVelocity:` and `applyImpulse:` affect dynamic bodies. Setting the transform of a dynamic or static body teleports it.
+- **Timing**: changes are collected and sent to the physics simulation together at the end of a frame's stepping, or earlier if a query needs them.
+- **Restarting**: bodies keep their velocities and contacts when the world is stopped and started again or the image is saved and reopened.
+- **Collisions**: override `onCollisionStarted:` and `onCollisionEnded:` in a subclass of `SRPhysicsBody`.
+- **Collision events**: dependents of a body or area receive `update:with:` with `#collisionStarted` or `#collisionEnded` and an `SRPhysicsCollisionEvent`. It answers the `object`, the `other` one and, when a contact starts, its `point` and `normal`.
+- **Areas**: an `SRPhysicsArea` with shapes notices bodies without touching them. Override `onBodyEntered:` and `onBodyExited:`, or ask for `overlappingBodies`. Inside a body, it follows that body and ignores it. Its `collisionMask:` alone decides what it notices; add `SRPhysicsLayers static` or `SRPhysicsLayers area` to include static bodies or other areas. Fast bodies can pass through small areas unnoticed.
+- **Filtering**: two bodies collide if the `collisionMask:` of each includes one of the `collisionLayers:` of the other. See `SRPhysicsLayers`. The lowest bit is reserved for static bodies, which collide with everything, and the highest for areas.
+- **Queries**: `world physicsSimulation` answers `raycast:maxDistance:mask:` and `bodiesOverlapping:mask:`. They skip areas unless the mask includes them.
+- **Scale**: spheres and capsules need the same scale on all axes, and rotated boxes cannot be inside a non-uniformly scaled body.
+
+Bodies cannot be nested. Add an `SRPhysicsVisualizer` to the world to see all shapes, or an `SRPhysicsPlayground` for a demo.
 
 #### Other
 
