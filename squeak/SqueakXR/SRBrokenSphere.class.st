@@ -1,7 +1,7 @@
 Class {
 	#name : #SRBrokenSphere,
 	#superclass : #SRObject,
-	#category : #'SqueakXR-Objects'
+	#category : #'SqueakXR-Examples'
 }
 
 {

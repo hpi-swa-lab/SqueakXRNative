@@ -5,7 +5,7 @@ Class {
 		'count',
 		'planets'
 	],
-	#category : #'SqueakXR-Objects'
+	#category : #'SqueakXR-Examples'
 }
 
 {
