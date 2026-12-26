@@ -220,10 +220,11 @@ SRSimpleAvatarMovementEmulator >> turn: turn deltaSeconds: dt [
 
 {
 	#category : #actions,
-	#'squeak_changestamp' : 'MCPServer (SqueakXR) 11/17/2026 15:33'
+	#'squeak_changestamp' : 'leo-MCPServer 12/26/2026 15:26'
 }
-SRSimpleAvatarMovementEmulator >> update: deltaMillis [
-	| input deltaSeconds held |
+SRSimpleAvatarMovementEmulator >> update: deltaSeconds [
+
+	| input held |
 	input := SRDesktopInputState current.
 	self isTyping ifTrue: [
 		self isLooking ifTrue: [self handleMouseDelta: input mouseDelta].
@@ -232,7 +233,6 @@ SRSimpleAvatarMovementEmulator >> update: deltaMillis [
 		isUpdatingEnabled := isUpdatingEnabled not].
 	isUpdatingEnabled ifFalse: [^ self].
 	
-	deltaSeconds := deltaMillis / 1000.0.
 	held := [:key | (input isKeyDown: key) ifTrue: [1] ifFalse: [0]].
 	self
 		moveStrafe: (held value: RlKeyboardKey keyD) - (held value: RlKeyboardKey keyA)
