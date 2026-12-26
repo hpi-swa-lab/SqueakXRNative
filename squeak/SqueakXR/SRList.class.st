@@ -4,7 +4,7 @@ Class {
 	#instVars : [
 		'listPanel'
 	],
-	#category : #'SqueakXR-Objects'
+	#category : #'SqueakXR-Objects-ToolBuilder'
 }
 
 {

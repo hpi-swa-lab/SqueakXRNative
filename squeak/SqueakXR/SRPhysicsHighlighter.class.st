@@ -7,7 +7,7 @@ Class {
 	#instVars : [
 		'originalColors'
 	],
-	#category : #'SqueakXR-Examples',
+	#category : #'SqueakXR-Objects-Examples',
 	#'squeak_changestamp' : '<historical>'
 }
 

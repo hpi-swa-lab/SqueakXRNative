@@ -16,7 +16,7 @@ Class {
 		'sticky',
 		'avatar'
 	],
-	#category : #'SqueakXR-Objects',
+	#category : #'SqueakXR-Objects-Menu',
 	#'squeak_changestamp' : '<historical>'
 }
 

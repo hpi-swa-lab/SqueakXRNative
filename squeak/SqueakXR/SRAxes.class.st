@@ -12,7 +12,7 @@ Class {
 	#classVars : [
 		'ShowAxes'
 	],
-	#category : #'SqueakXR-Objects',
+	#category : #'SqueakXR-Objects-Misc',
 	#'squeak_changestamp' : '<historical>'
 }
 

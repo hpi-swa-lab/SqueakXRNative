@@ -6,7 +6,7 @@ Booleans toggle when picked. Numbers only show their value: editing one needs a 
 Class {
 	#name : #SRPreferenceMenu,
 	#superclass : #Object,
-	#category : #'SqueakXR-Objects',
+	#category : #'SqueakXR-Objects-Menu',
 	#'squeak_changestamp' : '<historical>'
 }
 

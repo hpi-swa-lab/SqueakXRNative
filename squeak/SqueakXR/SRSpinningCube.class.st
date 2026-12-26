@@ -4,7 +4,7 @@ Class {
 	#instVars : [
 		'cube'
 	],
-	#category : #'SqueakXR-Examples'
+	#category : #'SqueakXR-Objects-Examples'
 }
 
 {

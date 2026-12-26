@@ -5,7 +5,7 @@ Class {
 		'cube',
 		'angle'
 	],
-	#category : #'SqueakXR-Examples'
+	#category : #'SqueakXR-Objects-Examples'
 }
 
 { #category : #'as yet unclassified' }

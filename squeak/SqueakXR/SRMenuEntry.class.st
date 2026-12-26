@@ -20,7 +20,7 @@ Class {
 		'action',
 		'keepOpen'
 	],
-	#category : #'SqueakXR-Objects',
+	#category : #'SqueakXR-Objects-Menu',
 	#'squeak_changestamp' : '<historical>'
 }
 

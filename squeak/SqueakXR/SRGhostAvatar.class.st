@@ -7,7 +7,7 @@ Class {
 		'rightAnchor',
 		'referenceAvatar'
 	],
-	#category : #'SqueakXR-Objects'
+	#category : #'SqueakXR-Objects-Avatar'
 }
 
 {

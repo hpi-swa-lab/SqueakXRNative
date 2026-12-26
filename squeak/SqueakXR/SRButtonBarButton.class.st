@@ -4,7 +4,7 @@ An SRMenuItem outside a menu: same look, hover and trigger handling, but picking
 Class {
 	#name : #SRButtonBarButton,
 	#superclass : #SRMenuItem,
-	#category : #'SqueakXR-Objects',
+	#category : #'SqueakXR-Objects-Menu',
 	#'squeak_changestamp' : '<historical>'
 }
 

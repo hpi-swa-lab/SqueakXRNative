@@ -6,7 +6,7 @@ The Morphic menus are built afresh each time a submenu opens, which keeps dynami
 Class {
 	#name : #SRDockingBarMenu,
 	#superclass : #Object,
-	#category : #'SqueakXR-Objects',
+	#category : #'SqueakXR-Objects-Menu',
 	#'squeak_changestamp' : '<historical>'
 }
 

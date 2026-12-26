@@ -7,7 +7,7 @@ Class {
 	#instVars : [
 		'timeRemaining'
 	],
-	#category : #'SqueakXR-Examples',
+	#category : #'SqueakXR-Objects-Examples',
 	#'squeak_changestamp' : '<historical>'
 }
 

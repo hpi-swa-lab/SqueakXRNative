@@ -47,7 +47,7 @@ Class {
 		'ScavengeAtFrameStart',
 		'StartMCPServer'
 	],
-	#category : #'SqueakXR-Objects'
+	#category : #'SqueakXR-Core'
 }
 
 {

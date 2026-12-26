@@ -15,7 +15,7 @@ Class {
 		'onGround',
 		'floorY'
 	],
-	#category : #'SqueakXR-Objects',
+	#category : #'SqueakXR-Objects-Avatar',
 	#'squeak_changestamp' : '<historical>'
 }
 

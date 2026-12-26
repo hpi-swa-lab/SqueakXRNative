@@ -12,7 +12,7 @@ Class {
 		'size',
 		'keepsMenuOpen'
 	],
-	#category : #'SqueakXR-Objects',
+	#category : #'SqueakXR-Objects-Menu',
 	#'squeak_changestamp' : '<historical>'
 }
 

@@ -1,7 +1,7 @@
 Class {
 	#name : #SRTranscriptWindow,
 	#superclass : #SRObject,
-	#category : #'SqueakXR-Objects'
+	#category : #'SqueakXR-Objects-Applications'
 }
 
 { #category : #'as yet unclassified' }

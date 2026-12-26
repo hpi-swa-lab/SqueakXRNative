@@ -4,7 +4,7 @@ Blows the bodies above it upwards.
 Class {
 	#name : #SRPhysicsFan,
 	#superclass : #SRPhysicsArea,
-	#category : #'SqueakXR-Examples',
+	#category : #'SqueakXR-Objects-Examples',
 	#'squeak_changestamp' : '<historical>'
 }
 

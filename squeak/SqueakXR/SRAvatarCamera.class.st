@@ -1,7 +1,7 @@
 Class {
 	#name : #SRAvatarCamera,
 	#superclass : #SRObject,
-	#category : #'SqueakXR-Objects'
+	#category : #'SqueakXR-Objects-Avatar'
 }
 
 {

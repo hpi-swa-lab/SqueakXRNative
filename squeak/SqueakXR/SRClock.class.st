@@ -4,7 +4,7 @@ Class {
 	#instVars : [
 		'text'
 	],
-	#category : #'SqueakXR-Objects'
+	#category : #'SqueakXR-Objects-Misc'
 }
 
 {

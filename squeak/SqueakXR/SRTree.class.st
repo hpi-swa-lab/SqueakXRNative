@@ -1,7 +1,7 @@
 Class {
 	#name : #SRTree,
 	#superclass : #SRObject,
-	#category : #'SqueakXR-Objects'
+	#category : #'SqueakXR-Objects-Examples'
 }
 
 { #category : #'as yet unclassified' }

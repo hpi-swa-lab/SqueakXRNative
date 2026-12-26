@@ -4,7 +4,7 @@ Class {
 	#instVars : [
 		'shoulderCube'
 	],
-	#category : #'SqueakXR-Objects'
+	#category : #'SqueakXR-Objects-Avatar'
 }
 
 {

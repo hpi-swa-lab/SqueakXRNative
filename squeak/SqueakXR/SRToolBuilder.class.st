@@ -1,7 +1,7 @@
 Class {
 	#name : #SRToolBuilder,
 	#superclass : #ToolBuilder,
-	#category : #'SqueakXR-Other'
+	#category : #'SqueakXR-Objects-ToolBuilder'
 }
 
 {

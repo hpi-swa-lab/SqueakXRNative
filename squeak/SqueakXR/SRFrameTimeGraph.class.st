@@ -23,7 +23,7 @@ Class {
 		'leftEdge',
 		'rightEdge'
 	],
-	#category : #'SqueakXR-Objects'
+	#category : #'SqueakXR-Objects-Applications'
 }
 
 {

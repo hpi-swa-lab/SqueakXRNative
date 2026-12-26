@@ -25,7 +25,7 @@ Class {
 	#classVars : [
 		'Current'
 	],
-	#category : #'SqueakXR-Objects',
+	#category : #'SqueakXR-Objects-Menu',
 	#'squeak_changestamp' : '<historical>'
 }
 

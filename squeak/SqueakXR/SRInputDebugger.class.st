@@ -6,7 +6,7 @@ Class {
 		'btncube',
 		'analogcube'
 	],
-	#category : #'SqueakXR-Objects'
+	#category : #'SqueakXR-Objects-Misc'
 }
 
 {

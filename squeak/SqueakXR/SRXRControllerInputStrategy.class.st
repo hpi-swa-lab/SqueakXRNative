@@ -4,7 +4,7 @@ Drives its avatar from the XR headset and controllers.
 Class {
 	#name : #SRXRControllerInputStrategy,
 	#superclass : #SRInputStrategy,
-	#category : #'SqueakXR-Objects',
+	#category : #'SqueakXR-Objects-Avatar',
 	#'squeak_changestamp' : '<historical>'
 }
 

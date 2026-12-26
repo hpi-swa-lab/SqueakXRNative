@@ -4,6 +4,6 @@ The avatar whose user caused what is running now. With a desktop user in an XR w
 Class {
 	#name : #SRActingAvatarVariable,
 	#superclass : #DynamicVariable,
-	#category : #'SqueakXR-Objects',
+	#category : #'SqueakXR-Objects-Avatar',
 	#'squeak_changestamp' : '<historical>'
 }
