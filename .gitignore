@@ -6,3 +6,4 @@
 *.o
 build/
 dev.properties
+compile_commands.json
