@@ -3,7 +3,11 @@ A large cube textured with a cubemap. Attach it to the camera so it follows the 
 "
 Class {
 	#name : #SRSkyBox,
-	#superclass : #SRMeshObject,
+	#superclass : #SRObject,
+	#instVars : [
+		'mesh',
+		'material'
+	],
 	#classVars : [
 		'Sky'
 	],
@@ -109,15 +113,27 @@ SRSkyBox class >> textureFullPath [
 
 {
 	#category : #initialization,
-	#'squeak_changestamp' : 'MCPServer (leo) 10/30/2026 16:33'
+	#'squeak_changestamp' : 'leo-MCPServer 12/26/2026 18:14'
 }
 SRSkyBox >> initialize [
 
 	super initialize.
-	self mesh: (SRMesh withSource: (SRMeshSourceRaylibGen cubeWidth: 1 height: 1 length: 1)).
+	mesh := SRMesh withSource: (SRMeshSourceRaylibGen cubeWidth: 1 height: 1 length: 1).
+	material := SRMaterial new.
 	self scale: self class defaultSize asVector3.
 	material shader: (SRShader named: #skybox).
 	material cubemap: (SRTexture withSource: (SRTextureSourceCubemapFile path: self class textureFullPath)).
+]
+
+{
+	#category : #lifecycle,
+	#'squeak_changestamp' : 'leo-MCPServer 12/26/2026 18:14'
+}
+SRSkyBox >> onCacheInvalidated [
+
+	super onCacheInvalidated.
+	mesh onCacheInvalidated.
+	material onCacheInvalidated.
 ]
 
 {
@@ -140,9 +156,14 @@ SRSkyBox >> renderMiniOn: aRenderer [
 
 {
 	#category : #rendering,
-	#'squeak_changestamp' : 'leo-MCPServer 11/25/2026 18:46'
+	#'squeak_changestamp' : 'leo-MCPServer 12/26/2026 18:14'
 }
 SRSkyBox >> renderOn: aSRRenderer [
 
-	self isDescendantOfCurrentlyRenderingAvatar ifTrue: [super renderOn: aSRRenderer]
+	self isDescendantOfCurrentlyRenderingAvatar ifFalse: [^ self].
+	aSRRenderer withoutBackfaceCullingDo: [
+		aSRRenderer
+			renderMesh: mesh
+			transform: self globalTransform
+			material: material].
 ]
